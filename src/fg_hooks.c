@@ -320,6 +320,13 @@ uint32_t fg_script60(uint32_t pc, uint32_t sp)
         if (MEM32(pc + 4) == 0xD5FF080Au && fg_odd_step()) return pc + 4;
     } else if (w == 0x33202008u && MEM32(pc + 4) == 0x29181801u) {      /* the phase of a wobble: plus 1.0 */
         MEMF(MEM32(sp + 0x2C) + 0x20 * 4) += 0.5f; return pc + 4;
+    } else if ((w & 0xFF00FFFFu) == 0x42007005u) {
+        /* The scripts' 'normal speed' (1, or 1.2 for PAL). A held direction in the menus takes it off its count in each
+         * step, so there it is halved. It must stay whole everywhere else: the camera that shows a boss being finished
+         * off gives it back to the game as its speed, and in 14 levels a halved one left all in slow motion. */
+        if ((MEM32(pc + 4) & 0xFF0000FFu) == (0x0C000000u | r >> 16)) {
+            MEMF(MEM32(sp + 0x2C) + (r >> 14)) = MEMF(0x173F58) * 0.5f; return pc + 4;
+        }
     }
     return pc;
 }
@@ -366,10 +373,7 @@ void sub_0006E730(void)
 #ifdef _WIN32
     { extern void fg_mouse_step(float, float *, float *); fg_mouse_step(MEMF(0x13742C), &s_mouse_x, &s_mouse_y); }
 #endif
-    if (fg_true60()) {
-        fg_fly_before();
-        if (MEMF(0x173F58) == 1.0f) MEMF(0x173F58) = 0.5f;     /* the scripts' own 'one step', which the menus' repeat counts in */
-    }
+    if (fg_true60()) fg_fly_before();
     sub_0006E730_orig();
     if (fg_true60()) fg_fly_after();
     if (first) { const char *p = getenv("FG_TRACE"); first = 0; if (p) f = fopen(p, "w"); }
