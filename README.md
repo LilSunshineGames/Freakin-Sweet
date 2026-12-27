@@ -41,12 +41,15 @@ These are the keys to begin with. All but the F keys and Alt+Enter can be change
 | F12 | screenshot |
 | W A S D | move |
 | I J K L, or the mouse | camera |
-| Z X C V | A B X Y |
-| left click, right click | X, B |
-| Q E | White, Black |
+| Space | A |
+| X, or left click | B |
+| C, or right click | X |
+| Shift | Y |
+| Q E | left and right trigger |
+| 1 2 | White, Black |
 | Arrows | D-pad |
-| 1 and 3 | triggers |
 | Enter | Start |
+| V, Ctrl | left and right stick press |
 
 Click the game to use the mouse in it; F1 or Alt+Tab lets it go. It moves the camera the same way
 the right stick does, which is only a little to each side.

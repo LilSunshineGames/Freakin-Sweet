@@ -72,9 +72,9 @@ static void defaults(Binds *b)
         [INPUT_START] = P_START, [INPUT_LEFT_THUMB] = P_LS, [INPUT_RIGHT_THUMB] = P_RS, [INPUT_A] = P_A, [INPUT_B] = P_B, [INPUT_X] = P_X, [INPUT_Y] = P_Y,
         [INPUT_BLACK] = P_LB, [INPUT_WHITE] = P_RB, [INPUT_LEFT_TRIGGER] = P_LT, [INPUT_RIGHT_TRIGGER] = P_RT };
     static const unsigned char keys[INPUT_CONTROL_COUNT][FG_KEYS] = { [INPUT_DPAD_UP] = { VK_UP }, [INPUT_DPAD_DOWN] = { VK_DOWN }, [INPUT_DPAD_LEFT] = { VK_LEFT }, [INPUT_DPAD_RIGHT] = { VK_RIGHT },
-        [INPUT_START] = { VK_RETURN }, [INPUT_LEFT_THUMB] = { VK_SHIFT }, [INPUT_RIGHT_THUMB] = { VK_CONTROL },
-        [INPUT_A] = { 'Z' }, [INPUT_B] = { 'X', VK_RBUTTON }, [INPUT_X] = { 'C', VK_LBUTTON }, [INPUT_Y] = { 'V' }, [INPUT_WHITE] = { 'Q' }, [INPUT_BLACK] = { 'E' },
-        [INPUT_LEFT_TRIGGER] = { '1' }, [INPUT_RIGHT_TRIGGER] = { '3' },
+        [INPUT_START] = { VK_RETURN }, [INPUT_LEFT_THUMB] = { 'V' }, [INPUT_RIGHT_THUMB] = { VK_CONTROL },
+        [INPUT_A] = { VK_SPACE }, [INPUT_B] = { 'X', VK_LBUTTON }, [INPUT_X] = { 'C', VK_RBUTTON }, [INPUT_Y] = { VK_SHIFT }, [INPUT_WHITE] = { '1' }, [INPUT_BLACK] = { '2' },
+        [INPUT_LEFT_TRIGGER] = { 'Q' }, [INPUT_RIGHT_TRIGGER] = { 'E' },
         [INPUT_LSTICK_UP] = { 'W', VK_NUMPAD8 }, [INPUT_LSTICK_DOWN] = { 'S', VK_NUMPAD2 }, [INPUT_LSTICK_LEFT] = { 'A', VK_NUMPAD4 }, [INPUT_LSTICK_RIGHT] = { 'D', VK_NUMPAD6 },
         [INPUT_RSTICK_UP] = { 'I' }, [INPUT_RSTICK_DOWN] = { 'K' }, [INPUT_RSTICK_LEFT] = { 'J' }, [INPUT_RSTICK_RIGHT] = { 'L' } };
     memcpy(b->key, keys, sizeof keys); memcpy(b->pad, pads, sizeof pads);
