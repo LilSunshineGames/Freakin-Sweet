@@ -1,0 +1,398 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Family Guy Video Game!",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.iso) of Family Guy Video Game! for the original Xbox, USA/Europe version",
+      "help": "A folder with all of the disc's files, default.xbe among them, works too.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso",
+            "xiso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": [
+      "FamilyGuyRecomp.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "The game, built from your disc",
+    "done": [
+      "{data}/build/familyguy.exe",
+      "{data}/build/built.txt",
+      "{data}/game_files/default.xbe"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "FamilyGuyRecomp.exe"
+    ],
+    "opens": "game"
+  },
+  "saves": [
+    "{data}/saves",
+    "{data}/familyguy.ini"
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ],
+    "screenshots": [
+      {
+        "path": "{data}/screenshots"
+      }
+    ]
+  },
+  "config": [
+    {
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/familyguy.ini"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "How many lines the game draws. 480p is the original.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Same as your monitor",
+          "set": {
+            "video/resolution": "auto"
+          }
+        },
+        {
+          "label": "480p",
+          "set": {
+            "video/resolution": "480"
+          }
+        },
+        {
+          "label": "720p",
+          "set": {
+            "video/resolution": "720"
+          }
+        },
+        {
+          "label": "1080p",
+          "set": {
+            "video/resolution": "1080"
+          }
+        },
+        {
+          "label": "1440p",
+          "set": {
+            "video/resolution": "1440"
+          }
+        },
+        {
+          "label": "2160p (4K)",
+          "set": {
+            "video/resolution": "2160"
+          }
+        }
+      ],
+      "defaults": {
+        "video/resolution": "auto"
+      }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame Rate",
+      "help": "30 is the original. Smoothed adds in-between pictures. 60 (real) runs the game itself at 60, with less delay; not every level was tested with it.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "30 (original)",
+          "set": {
+            "video/frame_rate": "30",
+            "video/real_60": "off"
+          }
+        },
+        {
+          "label": "60 (smoothed)",
+          "set": {
+            "video/frame_rate": "60",
+            "video/real_60": "off"
+          }
+        },
+        {
+          "label": "60 (real)",
+          "set": {
+            "video/real_60": "on"
+          }
+        },
+        {
+          "label": "90 (smoothed)",
+          "set": {
+            "video/frame_rate": "90",
+            "video/real_60": "off"
+          }
+        },
+        {
+          "label": "120 (smoothed)",
+          "set": {
+            "video/frame_rate": "120",
+            "video/real_60": "off"
+          }
+        },
+        {
+          "label": "150 (smoothed)",
+          "set": {
+            "video/frame_rate": "150",
+            "video/real_60": "off"
+          }
+        },
+        {
+          "label": "180 (smoothed)",
+          "set": {
+            "video/frame_rate": "180",
+            "video/real_60": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "video/frame_rate": "60",
+        "video/real_60": "off"
+      }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Full Screen",
+      "help": "Alt+Enter switches it while you play.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "video/fullscreen": "off"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "video/fullscreen": "on"
+          }
+        }
+      ],
+      "defaults": {
+        "video/fullscreen": "off"
+      }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "help": "The game's own 16:9 mode, or 4:3 with black bars.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "video/widescreen": "on"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "video/widescreen": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "video/widescreen": "on"
+      }
+    },
+    {
+      "id": "antialiasing",
+      "label": "Smooth Edges",
+      "help": "Lower it if the game runs slowly.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "video/antialiasing": "1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "video/antialiasing": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "video/antialiasing": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "video/antialiasing": "8"
+          }
+        }
+      ],
+      "defaults": {
+        "video/antialiasing": "4"
+      }
+    },
+    {
+      "id": "anisotropic",
+      "label": "Texture Detail",
+      "help": "Keeps floors and walls sharp when seen at an angle.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "video/anisotropic": "1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "video/anisotropic": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "video/anisotropic": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "video/anisotropic": "8"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "video/anisotropic": "16"
+          }
+        }
+      ],
+      "defaults": {
+        "video/anisotropic": "16"
+      }
+    },
+    {
+      "id": "outlines",
+      "label": "Ink Outlines",
+      "help": "Clean lines get thinner far away. The original's are wide and faded there.",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Clean",
+          "set": {
+            "video/outlines": "clean"
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "video/outlines": "original"
+          }
+        }
+      ],
+      "defaults": {
+        "video/outlines": "clean"
+      }
+    },
+    {
+      "id": "buttons",
+      "label": "Nintendo Buttons",
+      "help": "On a Nintendo controller, A is the button marked A, or the bottom button as on an Xbox controller.",
+      "group": "Controller",
+      "choices": [
+        {
+          "label": "By their letters",
+          "set": {
+            "controller/buttons": "labels"
+          }
+        },
+        {
+          "label": "Like an Xbox controller",
+          "set": {
+            "controller/buttons": "positions"
+          }
+        }
+      ],
+      "defaults": {
+        "controller/buttons": "labels"
+      }
+    },
+    {
+      "id": "rumble",
+      "label": "Rumble",
+      "help": "Whether the controller shakes.",
+      "group": "Controller",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "controller/rumble": "on"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "controller/rumble": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "controller/rumble": "on"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "screenshots",
+      "label": "Open Screenshots",
+      "help": "F12 takes one while you play.",
+      "open": "screenshots"
+    },
+    {
+      "id": "logs",
+      "label": "Open Logs",
+      "open": "logs"
+    }
+  ],
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "d3d11": "10_0"
+      }
+    }
+  }
+}

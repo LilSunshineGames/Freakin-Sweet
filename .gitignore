@@ -1,0 +1,16 @@
+# The game, or made from it: never commit these
+*.iso
+*.xiso
+*.xbe
+game_files/
+recompdata/
+src/recomp/
+*.log
+
+/build/
+/dist/
+__pycache__/
+*.pyc
+*.exe
+*.o
+*.obj
