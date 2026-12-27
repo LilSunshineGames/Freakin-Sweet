@@ -65,15 +65,15 @@ void sub_000734F0(void)
     uint32_t cam = MEM32(0x185D78);
     float h = MEMF(cam + 0xD0), a = MEMF(cam + 0xD4), half = MEMF(cam + 0xCC) * 0.5f, wide;
     int is_wide = MEM32(MEM32(0x185D58)) == 2;
-    static int original = -1;
-    if (original < 0) original = getenv("FG_CULL_ORIGINAL") != NULL;
+    static int original = -1, audit;
+    if (original < 0) { audit = getenv("FG_CULL_AUDIT") != NULL; original = getenv("FG_CULL_ORIGINAL") != NULL; }
     if (original || !(h > 0.01f && h < 100.0f)) { sub_000734F0_orig(); return; }
     wide = is_wide ? tanf(half * 0.83f) * (16.0f / 9.0f) : h * (4.0f / 3.0f);      /* the real half width */
     MEMF(cam + 0xD0) = wide * 0.75f * 1.08f;                                      /* the test puts back the 4/3 */
     MEMF(cam + 0xD4) = sqrtf(1.0f + wide * wide) * 1.08f;
     sub_000734F0_orig();
     MEMF(cam + 0xD0) = h; MEMF(cam + 0xD4) = a;
-    if (getenv("FG_CULL_AUDIT")) {
+    if (audit) {
         static long n, back; uint32_t eax_ = g_eax, ecx_ = g_ecx, edx_ = g_edx; int now = g_eax & 1, was;
         g_esp -= 12; g_ecx = MEM32(0x185DA4); sub_000734F0_orig(); was = g_eax & 1;
         g_eax = eax_; g_ecx = ecx_; g_edx = edx_;
@@ -232,6 +232,7 @@ void fg_defaults(void)
     { extern void xbox_InputInit(void); xbox_InputInit(); }
 #endif
     fg_set("RECOMP_PB_EXEC", "1");              /* run the GPU command stream */
+    fg_set("RECOMP_PB_WALK", "dma");            /* follow it as the console does, however far ahead the game gets (postgen.py takes out the wait this would break) */
     fg_set("RECOMP_VBLANK", "paced");           /* 60 Hz */
     fg_set("RECOMP_DISPATCH_GATE", "1");        /* as on one CPU: no interrupt work beside game code that masks it */
     fg_set("RECOMP_AC97_READY", "1");           /* sound */

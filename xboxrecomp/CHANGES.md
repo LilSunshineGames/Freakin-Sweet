@@ -12,5 +12,6 @@ Changed files:
 
 New files:
 
+- `src/kernel/nv2a_fast_math.h`
 - `src/kernel/nv2a_gpu_d3d11.inc`
 - `src/kernel/nv2a_gpu_window.h`

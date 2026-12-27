@@ -34,6 +34,35 @@ for p in glob.glob("src/recomp/gen/recomp_0*.c"):
         if 0 < j < i + 1500: s = s[:j + len(old)] + "\n    " + new + s[j + len(old):]; ok += 1
     open(p, "w").write(s)
 if ok != 2: sys.exit("outline patch did not apply")
+# Direct3D hands its commands over by writing how far it has got (+0x40), after asking for a flush of the write buffer
+# (0x100410) and spinning until it is done. The runtime's side of this rests until it is told: say so, and answer the flush.
+SAY = {"sub_000B5BD0": (1, 0), "sub_000B5C00": (1, 2), "sub_000B5CB0": (1, 1)}
+for p in glob.glob("src/recomp/gen/recomp_0*.c"):
+    s = o = open(p).read()
+    for f, want in list(SAY.items()):
+        i = s.find("\nvoid %s(void)\n{" % f)
+        if i < 0: continue
+        j = s.index("\n}\n", i); b = s[i:j]; del SAY[f]
+        if "xbox_Nv2aFlushed" in b: continue
+        b, n = _re.subn(r"(\n    MEM32\(eax \+ 0x100410\) = e[cd]x;)", r"\1 { extern void xbox_Nv2aFlushed(uint32_t); xbox_Nv2aFlushed(eax); }", b)
+        b, m = _re.subn(r"(\n    MEM32\(ecx \+ 0x40\) = \w+;)", r"\1 { extern void xbox_Nv2aKicked(void); xbox_Nv2aKicked(); }", b)
+        if (n, m) != want: sys.exit("%s: %d flushes and %d kicks found" % (f, n, m))
+        s = s[:i] + b + s[j:]
+    if s != o: open(p, "w").write(s)
+if SAY: sys.exit("command hand-over not found: %s" % sorted(SAY))
+# Waiting for the graphics card (sub_000B5DE0): when it is far behind, Direct3D plants a trap among the commands still to
+# come and sleeps until the card springs it. The runtime has no such traps here, so that sleep would never end: always
+# take its other way, a look at how far the card has got, over and over, and let other threads run in between.
+ok = 0
+for p in glob.glob("src/recomp/gen/recomp_0*.c"):
+    s = open(p).read(); i = s.find("\nvoid sub_000B5DE0(void)\n{")
+    if i < 0: continue
+    j = s.index("\n}\n", i); b = s[i:j]; ok = 2 * ("xbox_Nv2aWaitNap" in b)
+    if ok: break
+    for old, new in (("\nloc_000B5E8A: ;\n", "    goto loc_000B5F0D;\n"), ("\nloc_000B5F17: ;\n", "    { extern void xbox_Nv2aWaitNap(void); xbox_Nv2aWaitNap(); }\n")):
+        ok += b.count(old); b = b.replace(old, old + new)
+    open(p, "w").write(s[:i] + b + s[j:]); break
+if ok != 2: sys.exit("the wait for the graphics card was not found")
 exec(open("true60.py").read())
 miss = set(HOOKS) - found
 print("hooked:", sorted(found)); sys.exit("not found: %s" % miss if miss else 0)

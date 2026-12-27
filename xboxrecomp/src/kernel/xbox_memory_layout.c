@@ -1725,9 +1725,66 @@ int xbox_Nv2aPgraphRaise(uint32_t trapped_addr, uint32_t data)
 int xbox_Nv2aPgraphWaitAck(uint32_t timeout_ms) { (void)timeout_ms; return 1; }
 #endif
 
+/* Rest between passes, for a title that says when it has moved DMA_PUT (xbox_Nv2aKicked, called right after the
+ * write) and has its PFB flushes answered where it makes them (xbox_Nv2aFlushed). Both are what it would wait for
+ * by spinning; the rest of what a pass does can wait a millisecond. Until the first kick, and for a title that never
+ * calls it, passes follow each other as before, on a host core of their own. */
+static HANDLE s_kick_event;
+static volatile LONG s_kick_used, s_ack_resting;
+
+void xbox_Nv2aKicked(void)
+{
+    if (!s_kick_used)
+        InterlockedExchange(&s_kick_used, 1);
+    MemoryBarrier();                    /* PUT is written before the look at s_ack_resting */
+    if (s_ack_resting && s_kick_event)
+        SetEvent(s_kick_event);
+}
+
+void xbox_Nv2aFlushed(uint32_t regs_va)
+{
+    InterlockedAnd((volatile LONG *)((uintptr_t)(regs_va + NV2A_ACK_PFB_FLUSH) + g_memory_offset),
+                   ~(LONG)NV2A_ACK[0].busy_mask);
+}
+
+/* Between two looks at the fence by a title thread waiting for it: the thread that draws may need this core. */
+void xbox_Nv2aWaitNap(void)
+{
+    static uint32_t n;
+
+    if (++n & 31)
+        YieldProcessor();
+    else
+        SwitchToThread();
+}
+
+static void nv2a_ack_rest(volatile uint32_t *put, uint32_t seen, int worked)
+{
+    static uint64_t busy_ns;
+    uint64_t now;
+
+    if (!s_kick_used || !s_kick_event) {
+        Sleep(0);                       /* yield; the waiter is spinning on another core */
+        return;
+    }
+    now = xbox_HostNowNs();
+    if (worked)
+        busy_ns = now;
+    if (now - busy_ns < 50000u) {       /* kicks come in bursts: a short look before the sleep */
+        YieldProcessor();
+        return;
+    }
+    InterlockedExchange(&s_ack_resting, 1);
+    if (*put == seen)
+        WaitForSingleObject(s_kick_event, 1);
+    InterlockedExchange(&s_ack_resting, 0);
+}
+
 static DWORD WINAPI nv2a_ack_thread(LPVOID param)
 {
     volatile uint32_t *regs = (volatile uint32_t *)param;
+    uint32_t put_seen = 0;
+    int worked;
     while (!InterlockedCompareExchange(&g_nv2a_ack_stop, 0, 0)) {
         /* A flip held for its vblank (nv2a_flip_hold.h): this pass walks
          * nothing, leaves DMA_GET where it is and acknowledges no PFB flush,
@@ -1742,6 +1799,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
          * flips paces only the last. */
         extern int nv2a_pb_exec_flip_poll(void);
         int flip_held = nv2a_pb_exec_flip_poll();
+        worked = 0;
         nv2a_ack_busy_bits(flip_held);
         for (size_t i = 0; i < sizeof(NV2A_IDLE) / sizeof(NV2A_IDLE[0]); i++) {
             volatile uint32_t *r =
@@ -1878,6 +1936,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
                     *get = put;
                     get_written = put;
                 }
+                worked = put != last_put;
                 last_put = put; last_put_ms = now_ms;
                 /* GET as well as PUT. A title that stops submitting has either
                  * finished or is spinning on the GPU catching up, and only GET
@@ -1897,6 +1956,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
                     fflush(stderr);
                 }
             }
+            put_seen = last_put;
         }
         if (s_nv2a_trace) {
             static uint32_t last_start = 0xFFFFFFFFu;
@@ -1925,7 +1985,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
         *(volatile uint32_t *)((uintptr_t)(XBOX_KERNEL_DATA_BASE + KDATA_TICK_COUNT)
                                + g_memory_offset) = GetTickCount();
 
-        Sleep(0);  /* yield; the waiter is spinning on another core */
+        nv2a_ack_rest((volatile uint32_t *)((char *)regs + NV2A_USER_DMA_PUT), put_seen, worked);
     }
     return 0;
 }
@@ -1935,6 +1995,8 @@ static void xbox_Nv2aAckStart(void)
     dsp_ack_init();
     poke_init();
     g_nv2a_ack_stop = 0;
+    if (!s_kick_event)
+        s_kick_event = CreateEventW(NULL, FALSE, FALSE, NULL);
     g_nv2a_ack_thread = CreateThread(NULL, 0, nv2a_ack_thread,
                                      g_nv2a_memory, 0, NULL);
     if (g_nv2a_ack_thread) {
