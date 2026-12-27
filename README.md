@@ -54,7 +54,8 @@ instead of time were corrected for it, but not every level was checked: if somet
 - Only tested on Windows 10. Linux, Proton and the Steam Deck are untested.
 - Only the USA/Europe disc works.
 
-If it crashes, the logs of the last three runs are in `recompdata/logs`.
+If it crashes, the logs of the last three runs are in `recompdata/logs`. They can contain folder names
+from your PC, so read them before posting them.
 
 ## How it works
 

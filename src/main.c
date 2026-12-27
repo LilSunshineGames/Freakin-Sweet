@@ -278,6 +278,14 @@ static LONG CALLBACK veh_handler(PEXCEPTION_POINTERS ep)
 
 /* ── WinMain ───────────────────────────────────────────────── */
 
+/* The pretend hard disk is 5 GB of files that take no room, where the drive can do that. exFAT and FAT32, as on USB sticks, can't. */
+static BOOL sparse_files_here(void)
+{
+    WCHAR root[MAX_PATH]; DWORD flags = 0;
+    return GetVolumePathNameW(L".", root, MAX_PATH) && GetVolumeInformationW(root, NULL, 0, NULL, NULL, &flags, NULL, 0)
+        && (flags & FILE_SUPPORTS_SPARSE_FILES);
+}
+
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
                    LPSTR lpCmdLine, int nCmdShow)
 {
@@ -351,7 +359,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
         extern void xbox_path_init(const char *game_dir, const char *save_dir);
         /* The console's hard disk, but for the saves (RECOMP_SAVE_DIR): empty files the game only expects to be there.
          * Started by FamilyGuyRecomp.exe, it is with everything else; "cache" is what backups leave out. */
-        xbox_path_init(GAME_DIR, getenv("FG_HOME") ? "cache\\disk" : NULL);
+        xbox_path_init(GAME_DIR, getenv("FG_HOME") && sparse_files_here() ? "cache\\disk" : NULL);
     }
 
     /* Step 5: Initialize kernel bridge (thunk table in Xbox memory) */
