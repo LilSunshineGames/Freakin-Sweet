@@ -11,13 +11,15 @@
 #include <SDL.h>
 #include "input/xinput_xbox.h"
 #include "input/keyboard.h"
+#include "fg_controls.h"
 
 static SRWLOCK lock = SRWLOCK_INIT;
-static struct { int on; XBOX_INPUT_STATE st; WORD left, right; int rumble_new; } port[XBOX_MAX_CONTROLLERS];
+static struct { int on; XBOX_INPUT_STATE st; BYTE raw[P_COUNT]; WORD left, right; int rumble_new; } port[XBOX_MAX_CONTROLLERS];
 static SDL_GameController *pad[XBOX_MAX_CONTROLLERS];
 
 extern volatile LONG fg_positions, fg_rumble_off;
-extern int fg_menu_ready(void), fg_menu_blocks(void);
+volatile LONG fg_pad_kind;      /* PAD_*, of the pad used last: what the menu calls its buttons */
+extern int fg_menu_blocks(void);
 
 static void scan(void)
 {
@@ -63,6 +65,31 @@ static void read_pad(SDL_GameController *c, XBOX_GAMEPAD *g)
     g->sThumbRY = (SHORT)(-1 - SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTY));
 }
 
+/* The same buttons under the pad's own names, for fg_controls.c to hand out. */
+static void read_raw(SDL_GameController *c, const XBOX_GAMEPAD *g, BYTE r[P_COUNT])
+{
+    static const struct { int sdl, src; } b[] = {
+        { SDL_CONTROLLER_BUTTON_A, P_A }, { SDL_CONTROLLER_BUTTON_B, P_B }, { SDL_CONTROLLER_BUTTON_X, P_X }, { SDL_CONTROLLER_BUTTON_Y, P_Y },
+        { SDL_CONTROLLER_BUTTON_LEFTSHOULDER, P_LB }, { SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, P_RB },
+        { SDL_CONTROLLER_BUTTON_DPAD_UP, P_UP }, { SDL_CONTROLLER_BUTTON_DPAD_DOWN, P_DOWN }, { SDL_CONTROLLER_BUTTON_DPAD_LEFT, P_LEFT }, { SDL_CONTROLLER_BUTTON_DPAD_RIGHT, P_RIGHT },
+        { SDL_CONTROLLER_BUTTON_START, P_START }, { SDL_CONTROLLER_BUTTON_LEFTSTICK, P_LS }, { SDL_CONTROLLER_BUTTON_RIGHTSTICK, P_RS }, { SDL_CONTROLLER_BUTTON_MISC1, P_MISC },
+        { SDL_CONTROLLER_BUTTON_PADDLE1, P_PAD1 }, { SDL_CONTROLLER_BUTTON_PADDLE2, P_PAD2 }, { SDL_CONTROLLER_BUTTON_PADDLE3, P_PAD3 }, { SDL_CONTROLLER_BUTTON_PADDLE4, P_PAD4 },
+        { SDL_CONTROLLER_BUTTON_TOUCHPAD, P_TOUCH } };
+    size_t i;
+    for (i = 0; i < sizeof b / sizeof *b; i++) if (SDL_GameControllerGetButton(c, b[i].sdl)) r[b[i].src] = 255;
+    r[P_LT] = g->bAnalogButtons[XBOX_BUTTON_LTRIGGER]; r[P_RT] = g->bAnalogButtons[XBOX_BUTTON_RTRIGGER];
+}
+
+static int kind_of(SDL_GameController *c)
+{
+    switch (SDL_GameControllerGetType(c)) {
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO: case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT: case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return PAD_NINTENDO;
+    case SDL_CONTROLLER_TYPE_PS3: case SDL_CONTROLLER_TYPE_PS4: case SDL_CONTROLLER_TYPE_PS5: return PAD_PLAYSTATION;
+    default: return PAD_XBOX;
+    }
+}
+
 static DWORD WINAPI pad_thread(LPVOID unused)
 {
     DWORD scanned = 0;
@@ -99,11 +126,15 @@ static DWORD WINAPI pad_thread(LPVOID unused)
         SDL_GameControllerUpdate();
         if (now - scanned > 500) { scanned = now; scan(); }
         for (p = 0; p < XBOX_MAX_CONTROLLERS; p++) {
-            XBOX_GAMEPAD g; WORD l = 0, r = 0; int rumble = 0;
+            XBOX_GAMEPAD g; WORD l = 0, r = 0; int rumble = 0; BYTE raw[P_COUNT] = { 0 };
             memset(&g, 0, sizeof g);
-            if (pad[p]) read_pad(pad[p], &g);
+            if (pad[p]) {
+                read_pad(pad[p], &g); read_raw(pad[p], &g, raw);
+                if (!port[p].on || memcmp(raw, port[p].raw, sizeof raw)) fg_pad_kind = kind_of(pad[p]);     /* new, or just used */
+            }
             AcquireSRWLockExclusive(&lock);
             port[p].on = pad[p] != NULL;
+            if (memcmp(raw, port[p].raw, sizeof raw)) { memcpy(port[p].raw, raw, sizeof raw); port[p].st.dwPacketNumber++; }
             if (memcmp(&g, &port[p].st.Gamepad, sizeof g)) { port[p].st.Gamepad = g; port[p].st.dwPacketNumber++; }
             if (port[p].rumble_new) { rumble = port[p].rumble_new; l = port[p].left; r = port[p].right; port[p].rumble_new = 0; }
             ReleaseSRWLockExclusive(&lock);
@@ -136,24 +167,45 @@ void fg_pad_raw(XBOX_GAMEPAD *g)
     ReleaseSRWLockShared(&lock);
 }
 
+int fg_pad_pressed(void)
+{
+    int p, i, r = P_NONE;
+    AcquireSRWLockShared(&lock);
+    for (p = 0; p < XBOX_MAX_CONTROLLERS; p++) for (i = 1; port[p].on && i < P_COUNT; i++) if (port[p].raw[i] >= 128) r = i;
+    ReleaseSRWLockShared(&lock);
+    return r;
+}
+
+/* The keyboard and mouse buttons as a pad. RECOMP_KEYBOARD=0 leaves them out. */
+static int keys(XBOX_GAMEPAD *g)
+{
+    const char *v = getenv("RECOMP_KEYBOARD");
+    if (!v || !*v || *v == '0') return 0;
+    fg_controls_from_keys(g);
+    return 1;
+}
+
 DWORD xbox_InputGetState(DWORD p, XBOX_INPUT_STATE *s)
 {
-    XBOX_INPUT_STATE kb; int i, on;
+    XBOX_INPUT_STATE kb; int i, on; BYTE raw[P_COUNT]; static LONG polls;
     if (p >= XBOX_MAX_CONTROLLERS || !s) return ERROR_DEVICE_NOT_CONNECTED;
     AcquireSRWLockShared(&lock);
-    on = port[p].on; *s = port[p].st;
+    on = port[p].on; *s = port[p].st; memcpy(raw, port[p].raw, sizeof raw);
     ReleaseSRWLockShared(&lock);
-    if (p == 0 && xbox_InputKeyboardPoll(&kb)) {     /* the keyboard works alongside the first pad */
+    s->Gamepad.wButtons = 0; memset(s->Gamepad.bAnalogButtons, 0, sizeof s->Gamepad.bAnalogButtons);
+    fg_controls_from_pad(raw, &s->Gamepad);
+    memset(&kb, 0, sizeof kb);
+    if (p == 0 && keys(&kb.Gamepad)) {     /* the keyboard works alongside the first pad */
         s->Gamepad.wButtons |= kb.Gamepad.wButtons;
         for (i = 0; i < 8; i++) if (kb.Gamepad.bAnalogButtons[i] > s->Gamepad.bAnalogButtons[i]) s->Gamepad.bAnalogButtons[i] = kb.Gamepad.bAnalogButtons[i];
         if (kb.Gamepad.sThumbLX) s->Gamepad.sThumbLX = kb.Gamepad.sThumbLX;
         if (kb.Gamepad.sThumbLY) s->Gamepad.sThumbLY = kb.Gamepad.sThumbLY;
         if (kb.Gamepad.sThumbRX) s->Gamepad.sThumbRX = kb.Gamepad.sThumbRX;
         if (kb.Gamepad.sThumbRY) s->Gamepad.sThumbRY = kb.Gamepad.sThumbRY;
-        s->dwPacketNumber += kb.dwPacketNumber;
+        s->dwPacketNumber += (DWORD)InterlockedIncrement(&polls);         /* the game looks for a press only when this moves */
         on = 1;
     }
-    if (fg_menu_ready()) s->Gamepad.wButtons &= ~XBOX_GAMEPAD_BACK;      /* the menu's button; the game has no use for it */
+    s->Gamepad.wButtons &= ~XBOX_GAMEPAD_BACK;      /* the menu's button; the game has no use for it */
     if (fg_menu_blocks()) memset(&s->Gamepad, 0, sizeof s->Gamepad);
     return on ? ERROR_SUCCESS : ERROR_DEVICE_NOT_CONNECTED;
 }

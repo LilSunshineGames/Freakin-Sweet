@@ -137,10 +137,17 @@ static const char ini_text[] =
 "\r\n[controller]\r\n"
 "; For Nintendo pads. labels: the button marked A is A. positions: the bottom button is A, as on an Xbox pad.\r\n"
 "buttons=labels\r\n"
-"rumble=on\r\n";
+"rumble=on\r\n"
+"\r\n[mouse]\r\n"
+"; on: click the game to use the mouse in it. F1 or Alt+Tab lets it go.\r\n"
+"camera=on\r\n"
+"; 1 to 9\r\n"
+"speed=5\r\n"
+"; normal, reversed or off\r\n"
+"up_down=normal\r\n";
 
 /* What came from the file, not from whoever started the game: a restart must read the file afresh. */
-static const char *s_mine[16]; static int s_nmine;
+static const char *s_mine[24]; static int s_nmine;
 static void fg_mine(const char *k, const char *v) { if (!getenv(k)) { _putenv_s(k, v); s_mine[s_nmine++] = k; } }
 
 int fg_restarted;       /* this run took over from one that the menu ended */
@@ -169,7 +176,8 @@ static void fg_ini(const char *dir)
         { "video", "anisotropic", "RECOMP_GPU_ANISO", "16", 0 }, { "video", "fullscreen", "RECOMP_FULLSCREEN", "off", 1 },
         { "video", "renderer", "RECOMP_GPU", "gpu", 2 },
         { "controller", "buttons", "FG_BUTTONS", "labels", 0 }, { "controller", "rumble", "FG_RUMBLE", "on", 1 },
-        { "video", "real_60", "FG_TRUE60", "off", 1 } };
+        { "video", "real_60", "FG_TRUE60", "off", 1 },
+        { "mouse", "camera", "FG_MOUSE", "on", 1 }, { "mouse", "speed", "FG_MOUSE_SPEED", "5", 0 }, { "mouse", "up_down", "FG_MOUSE_UPDOWN", "normal", 0 } };
     char path[MAX_PATH + 16], v[64]; FILE *f; size_t i;
     snprintf(path, sizeof path, "%s\\familyguy.ini", dir);
     if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES && (f = fopen(path, "wb"))) { fwrite(ini_text, 1, sizeof ini_text - 1, f); fclose(f); }
@@ -315,6 +323,14 @@ uint32_t fg_script60(uint32_t pc, uint32_t sp)
     return pc;
 }
 
+/* The level scripts ask for the right stick's two ways here, to slide the camera; the mouse's share is added to player
+ * one's. If they don't ask in a step (a film, a fixed view) what the mouse did in it is dropped. */
+static float s_mouse_x, s_mouse_y;
+#define FG_STICK(name, at, more) extern void name##_orig(void); void name(void) { \
+    float was = MEMF(at); if (more != 0 && MEM32(MEM32(g_esp + 4)) == 0) { MEMF(at) = was + more; name##_orig(); MEMF(at) = was; } else name##_orig(); }
+FG_STICK(sub_0004B940, 0x174F78, s_mouse_x)
+FG_STICK(sub_0004B960, 0x174F7C, s_mouse_y)
+
 /* One step of the game. FG_TRACE=file: where everything is, ten times a second, to compare two runs. */
 void sub_0006E730_orig(void);
 void sub_0006E730(void)
@@ -326,6 +342,9 @@ void sub_0006E730(void)
         if (fg_menu_open()) { uint32_t u = (uint32_t)GetTickCount() + 250; mcpx_apu_hold_until = u ? u : 1; held = 1; g_esp += 4; return; }
         if (held) { held = 0; mcpx_apu_hold_until = 0; }
     }
+#ifdef _WIN32
+    { extern void fg_mouse_step(float, float *, float *); fg_mouse_step(MEMF(0x13742C), &s_mouse_x, &s_mouse_y); }
+#endif
     if (fg_true60()) {
         fg_fly_before();
         if (MEMF(0x173F58) == 1.0f) MEMF(0x173F58) = 0.5f;     /* the scripts' own 'one step', which the menus' repeat counts in */

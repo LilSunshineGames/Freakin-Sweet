@@ -96,7 +96,7 @@ def main():
         name = name or os.path.basename(path); shutil.copyfile(path, os.path.join(rt, name))
         link.append("runtime/" + name)
     g = os.path.join(out, "CMakeFiles", "glue.dir", "src")
-    for f in ("main", "recomp_manual", "fg_hooks", "fg_pad", "fg_menu"):
+    for f in ("main", "recomp_manual", "fg_hooks", "fg_pad", "fg_controls", "fg_menu"):
         add(os.path.join(g, f + ".c.obj"), f + ".o")
     link.append("@generated@")
     link += "-ld3d11 -ld3dcompiler -ldxgi -ldxguid -lxinput1_4 -lwinmm -ldbghelp".split()

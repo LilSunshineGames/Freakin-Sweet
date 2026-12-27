@@ -27,8 +27,11 @@ In [RecompLauncher](https://recomplauncher.com) the same steps are done for you.
 - 60 pictures a second, up to 180, or the game itself at 60
 - Things no longer vanish at the edges of the screen, and ink outlines stay thin and solid far away
 - Xbox, PlayStation and Switch controllers, by USB or Bluetooth, with rumble
+- Choose what every button and key does, and use the mouse
 
 **F1, or Back (- on a Switch controller), opens the settings** in the game.
+
+These are the keys to begin with. All but the F keys and Alt+Enter can be changed under *Controls*, *Buttons and keys*.
 
 | Key | |
 |---|---|
@@ -37,10 +40,16 @@ In [RecompLauncher](https://recomplauncher.com) the same steps are done for you.
 | F9 | in-between pictures on or off |
 | F12 | screenshot |
 | W A S D | move |
-| I J K L | camera |
+| I J K L, or the mouse | camera |
 | Z X C V | A B X Y |
+| left click, right click | X, B |
+| Q E | White, Black |
+| Arrows | D-pad |
 | 1 and 3 | triggers |
 | Enter | Start |
+
+Click the game to use the mouse in it; F1 or Alt+Tab lets it go. It moves the camera the same way
+the right stick does, which is only a little to each side.
 
 ### Frame rate
 

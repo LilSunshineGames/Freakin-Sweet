@@ -373,6 +373,123 @@
       "defaults": {
         "controller/rumble": "on"
       }
+    },
+    {
+      "id": "mouse",
+      "label": "Mouse",
+      "help": "Click the game to use the mouse in it. F1 or Alt+Tab lets it go.",
+      "group": "Mouse",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "mouse/camera": "on"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mouse/camera": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "mouse/camera": "on"
+      }
+    },
+    {
+      "id": "mouse_speed",
+      "label": "Mouse Speed",
+      "help": "How far the camera goes when the mouse moves.",
+      "group": "Mouse",
+      "choices": [
+        {
+          "label": "1",
+          "set": {
+            "mouse/speed": "1"
+          }
+        },
+        {
+          "label": "2",
+          "set": {
+            "mouse/speed": "2"
+          }
+        },
+        {
+          "label": "3",
+          "set": {
+            "mouse/speed": "3"
+          }
+        },
+        {
+          "label": "4",
+          "set": {
+            "mouse/speed": "4"
+          }
+        },
+        {
+          "label": "5",
+          "set": {
+            "mouse/speed": "5"
+          }
+        },
+        {
+          "label": "6",
+          "set": {
+            "mouse/speed": "6"
+          }
+        },
+        {
+          "label": "7",
+          "set": {
+            "mouse/speed": "7"
+          }
+        },
+        {
+          "label": "8",
+          "set": {
+            "mouse/speed": "8"
+          }
+        },
+        {
+          "label": "9",
+          "set": {
+            "mouse/speed": "9"
+          }
+        }
+      ],
+      "defaults": {
+        "mouse/speed": "5"
+      }
+    },
+    {
+      "id": "mouse_up_down",
+      "label": "Mouse Up and Down",
+      "help": "What moving the mouse forward and back does to the camera.",
+      "group": "Mouse",
+      "choices": [
+        {
+          "label": "Normal",
+          "set": {
+            "mouse/up_down": "normal"
+          }
+        },
+        {
+          "label": "Reversed",
+          "set": {
+            "mouse/up_down": "reversed"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mouse/up_down": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "mouse/up_down": "normal"
+      }
     }
   ],
   "actions": [
