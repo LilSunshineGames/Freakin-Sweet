@@ -143,6 +143,8 @@ static const char ini_text[] =
 static const char *s_mine[16]; static int s_nmine;
 static void fg_mine(const char *k, const char *v) { if (!getenv(k)) { _putenv_s(k, v); s_mine[s_nmine++] = k; } }
 
+int fg_restarted;       /* this run took over from one that the menu ended */
+
 /* From the menu: start again. The new one waits for this one to be gone (fg_defaults). */
 void fg_restart(void)
 {
@@ -190,7 +192,7 @@ void fg_defaults(void)
     if ((s = getenv("FG_AFTER"))) {              /* a restart: the one before has to be gone first */
         HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, strtoul(s, NULL, 10));
         if (h) { WaitForSingleObject(h, 10000); CloseHandle(h); }
-        _putenv_s("FG_AFTER", "");
+        _putenv_s("FG_AFTER", ""); fg_restarted = 1;
     }
     if (!getenv("FG_MULTI")) {                  /* two copies fight over the console's hard disk */
         CreateMutexA(NULL, FALSE, getenv("FG_MUTEX") ? getenv("FG_MUTEX") : "FamilyGuyRecompRunning");

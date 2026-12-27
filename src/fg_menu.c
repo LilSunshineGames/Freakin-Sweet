@@ -16,6 +16,7 @@ volatile LONG fg_ink_original, fg_rumble_off, fg_positions;     /* read by fg_ho
 static volatile LONG s_ready, s_open, s_wait;                   /* s_wait: shut, but a button is still down */
 extern void fg_pad_raw(XBOX_GAMEPAD *g);
 extern void fg_restart(void);
+extern int fg_restarted;
 
 int fg_menu_ready(void) { return s_ready; }
 int fg_menu_open(void) { return s_open; }
@@ -322,6 +323,10 @@ static void paint(int menu)
 int fg_menu_tick(int w, int h, nv2a_gpu_picture *p)
 {
     static uint32_t serial; static int kind, lw, lh; static DWORD born; int now_kind, pw, ph; float u; nv2a_gpu_choice c;
+    if (!s_ready && fg_restarted) {         /* the old window was in front; its place went to some other program's */
+        HWND own = FindWindowA("XboxRecompFramebuffer", NULL);
+        if (own) SetForegroundWindow(own);
+    }
     if (!s_ready) { born = GetTickCount(); s_full = xbox_FramebufferIsFullscreen(); pick(R_FULL, s_full ? "on" : "off"); s_ready = 1; }
     pads();
     if (xbox_FramebufferIsFullscreen() != s_full) { s_full = !s_full; pick(R_FULL, s_full ? "on" : "off"); save(R_FULL); s_dirty = 1; }  /* Alt+Enter */

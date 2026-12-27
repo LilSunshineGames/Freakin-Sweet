@@ -349,7 +349,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     /* Step 4: Set game directory for file I/O path translation */
     {
         extern void xbox_path_init(const char *game_dir, const char *save_dir);
-        xbox_path_init(GAME_DIR, NULL);
+        /* The console's hard disk, but for the saves (RECOMP_SAVE_DIR): empty files the game only expects to be there.
+         * Started by FamilyGuyRecomp.exe, it is with everything else; "cache" is what backups leave out. */
+        xbox_path_init(GAME_DIR, getenv("FG_HOME") ? "cache\\disk" : NULL);
     }
 
     /* Step 5: Initialize kernel bridge (thunk table in Xbox memory) */
