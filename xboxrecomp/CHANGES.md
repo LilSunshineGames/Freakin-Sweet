@@ -6,7 +6,7 @@ without its documentation, its other tests and the tools that aren't used here.
 Changed files:
 
 - `src/apu/apu_core.c` (LGPL 2.1 or later)
-- `src/kernel/kernel_bridge.c`, `kernel_file.c`, `nv2a_pb_exec.c`, `nv2a_vsh_interp.c`, `nv2a_vsh_interp.h`, `xbox_memory_layout.c`
+- `src/kernel/kernel.h`, `kernel_bridge.c`, `kernel_file.c`, `kernel_path.c`, `nv2a_pb_exec.c`, `nv2a_vsh_interp.c`, `nv2a_vsh_interp.h`, `xbox_memory_layout.c`
 - `src/usb/ohci.c`
 - `src/video/fb_present.c`
 

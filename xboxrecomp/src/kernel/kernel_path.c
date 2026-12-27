@@ -387,6 +387,7 @@ static WCHAR s_user_dir[MAX_PATH];   /* UDATA/TDATA/TitleCache root: s_save_dir 
 static BOOL  s_initialized = FALSE;
 
 #define XBOX_DISK_IMAGE_NAME   L"Partition0.img"
+#define XBOX_SHORT_IMAGE_BYTES (1024 * 1024)   /* formatting a cache partition writes the first 128 KB */
 
 static void xbox_write_partition_table(const WCHAR *path)
 {
@@ -415,6 +416,26 @@ static BOOL xbox_partition_device_path(const char *xbox_path, WCHAR *out, DWORD 
         return FALSE;
     swprintf_s(out, n, L"%s\\Partition%c.img", s_save_dir, (WCHAR)digit);
     return TRUE;
+}
+
+/* The size of the partition an image stands for, whatever the file's own
+ * length is; 0 when the handle is not on one of the images. */
+uint64_t xbox_partition_image_length(HANDLE h)
+{
+    WCHAR path[1024];
+    const WCHAR *leaf;
+    DWORD n = GetFinalPathNameByHandleW(h, path, 1024, FILE_NAME_NORMALIZED);
+    int p;
+
+    if (!n || n >= 1024)
+        return 0;
+    leaf = wcsrchr(path, L'\\');
+    leaf = leaf ? leaf + 1 : path;
+    if (_wcsnicmp(leaf, L"Partition", 9) || leaf[9] < L'1' || leaf[9] > L'5' ||
+        _wcsicmp(leaf + 10, L".img"))
+        return 0;
+    p = leaf[9] - L'0';
+    return s_part_sectors[p] * 512ull;
 }
 
 void xbox_path_init(const char* game_dir, const char* save_dir)
@@ -503,9 +524,14 @@ void xbox_path_init(const char* game_dir, const char* save_dir)
                                 OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
                 if (h == INVALID_HANDLE_VALUE)
                     continue;
-                DeviceIoControl(h, FSCTL_SET_SPARSE, NULL, 0, NULL, 0,
-                                &ret, NULL);
                 end.QuadPart = (LONGLONG)(s_part_sectors[p] * 512ull);
+                /* exFAT and FAT32 have no sparse files, and the five would
+                 * really take 5 GB there. They stay short instead (a file
+                 * grows when something writes further in), and
+                 * xbox_partition_image_length still reports the full size. */
+                if (!DeviceIoControl(h, FSCTL_SET_SPARSE, NULL, 0, NULL, 0,
+                                     &ret, NULL))
+                    end.QuadPart = XBOX_SHORT_IMAGE_BYTES;
                 if (SetFilePointerEx(h, end, NULL, FILE_BEGIN))
                     SetEndOfFile(h);
                 CloseHandle(h);

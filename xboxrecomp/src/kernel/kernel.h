@@ -543,6 +543,9 @@ void xbox_kernel_set_ordinal_remap(const unsigned short *map, int count);
 
 /* Initialize path translation with base directories */
 void xbox_path_init(const char* game_dir, const char* save_dir);
+#ifdef _WIN32
+uint64_t xbox_partition_image_length(HANDLE h);
+#endif
 
 /*
  * Character type of a translated host path. The Win32 file APIs take wide

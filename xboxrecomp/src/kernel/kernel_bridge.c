@@ -5486,7 +5486,8 @@ static void bridge_NtDeviceIoControlFile(void)
         /* PARTITION_INFORMATION: StartingOffset and PartitionLength as
          * LARGE_INTEGERs, then HiddenSectors, PartitionNumber, and three
          * bytes of type/flags -- 32 bytes. The length is the image's own
-         * size, which kernel_path.c set from the partition table. */
+         * size, which kernel_path.c set from the partition table, or the
+         * table's size where the drive made it keep the file short. */
         HANDLE h = bridge_resolve_handle(STACK_ARG(0));
         LARGE_INTEGER size;
 
@@ -5496,8 +5497,13 @@ static void bridge_NtDeviceIoControlFile(void)
             return;
         }
         size.QuadPart = 0;
-        if (h && h != INVALID_HANDLE_VALUE)
-            GetFileSizeEx(h, &size);
+        if (h && h != INVALID_HANDLE_VALUE) {
+#ifdef _WIN32
+            size.QuadPart = (LONGLONG)xbox_partition_image_length(h);
+#endif
+            if (!size.QuadPart)
+                GetFileSizeEx(h, &size);
+        }
         BRIDGE_MEM32(out_va +  0) = 0;                       /* StartingOffset */
         BRIDGE_MEM32(out_va +  4) = 0;
         BRIDGE_MEM32(out_va +  8) = (uint32_t)size.LowPart;  /* PartitionLength */
