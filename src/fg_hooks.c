@@ -332,6 +332,26 @@ static float s_mouse_x, s_mouse_y;
 FG_STICK(sub_0004B940, 0x174F78, s_mouse_x)
 FG_STICK(sub_0004B960, 0x174F7C, s_mouse_y)
 
+/* Reads one sound bank (ecx). A sound says how many times it plays, 0 being for ever, and carries a mark (0x20) when it
+ * repeats. Of all the recorded speech, only two lines of the Sexy Party say 0, by mistake: on the Xbox, Stewie laughs
+ * until that game ends. No speech should repeat, so in every bank of it 0 becomes once. The bank is kept as in the file,
+ * in one piece: names ('ampz') at [+88], then each sound's count ('ampt'), then the marks ('amps') at [+74]. */
+void sub_0001E650_orig(void);
+void sub_0001E650(void)
+{
+    uint32_t bank = g_ecx, names, marks, i, n; int speech = 0;
+    sub_0001E650_orig();
+    names = MEM32(bank + 0x88); marks = MEM32(bank + 0x74);
+    if (names < 0x10000 || marks > 0x3F00000 || marks <= names || marks - names > 0x40000) return;
+    if (MEM32(names) != 0x7A706D61u || MEM32(marks) != 0x73706D61u) return;
+    for (i = 8; i < 72 && MEM8(names + i); i++) if (MEM32(names + i) == 0x5F6F765Fu) speech = 1;   /* "_vo_" */
+    if (!speech) return;
+    for (i = names + 8 + ((MEM32(names + 4) + 1) & ~1u); i + 36 <= marks; i += 2)
+        if (MEM32(i) == 0x74706D61u && MEM32(i + 4) == 28 && MEM16(i + 28) == 0) MEM16(i + 28) = 1;
+    n = MEM32(marks + 8);
+    if (n <= 4096 && 4 + n * 28 <= MEM32(marks + 4)) for (i = 0; i < n; i++) MEM32(marks + 12 + i * 28 + 20) &= ~0x20u;
+}
+
 /* One step of the game. FG_TRACE=file: where everything is, ten times a second, to compare two runs. */
 void sub_0006E730_orig(void);
 void sub_0006E730(void)
