@@ -276,7 +276,7 @@ static const wchar_t *help(void)
     case R_AA: return L"Smooths jagged edges. Higher needs a faster graphics card.";
     case R_ANISO: return L"Keeps floors and walls sharp when seen at an angle.";
     case R_INK: return L"Clean: solid lines, thinner far away. Original: as on the Xbox, faded and wide.";
-    case R_BTN: return L"For Switch controllers: go by the letter on a button, or by where it sits on an Xbox pad.";
+    case R_BTN: return L"Switch controllers: by the letter on a button, or as on an Xbox pad.";
     case R_RUM: return L"Controller vibration.";
     case R_RESTART: return s_sure ? L"Anything since your last save is lost. Press again to restart." : L"Closes the game and opens it again with the new settings.";
     }
