@@ -12,7 +12,7 @@ emulator: the game's code is translated to C and compiled for your PC.
 You need 64-bit Windows 10 or 11, about 4 GB of free space, and a disc image (`.iso`) you made from your own Xbox disc,
 **USA/Europe version**. A folder with all of the disc's files works too.
 
-1. Download `FamilyGuyRecomp-v…-Windows-x64.zip` from the Releases page and unpack it. Don't put it in Program Files.
+1. Download `FamilyGuyRecomp-v…-Windows-x64.zip` from the [Releases page](https://github.com/LilSunshineGames/Freakin-Sweet/releases) and unpack it. Don't put it in Program Files.
 2. Start `FamilyGuyRecomp.exe` and choose your disc image.
 3. Wait a few minutes while the game is built. It starts by itself, and starts straight away from then on.
 
