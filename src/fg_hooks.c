@@ -352,6 +352,33 @@ void sub_0001E650(void)
     if (n <= 4096 && 4 + n * 28 <= MEM32(marks + 4)) for (i = 0; i < n; i++) MEM32(marks + 12 + i * 28 + 20) &= ~0x20u;
 }
 
+/* Adds what one playing animation (ecx) does to a character's bones. Stewie's pose at the end of the Sexy Party stops
+ * half way through a nod and starts over from the end of that nod, so his head and hands jump at every repeat, on the
+ * Xbox too. For a moment after it repeats, the picture it stopped at is mixed in, less and less, which finishes the nod.
+ * In the animation: +0xC marks (0x20000000: it repeated in this step), +0x10 where it is (0 to 1), +0x18 where it was,
+ * +0x1C its share, +0x30 the recording, which begins with its name and has 1 / its length in seconds at +0x38. */
+void sub_000610D0_orig(void);
+void sub_000610D0(void)
+{
+    static struct { uint32_t anim, clip; } seam[8]; static int next;
+    uint32_t anim = g_ecx, clip = MEM32(anim + 0x30), marks = MEM32(anim + 0xC), at, was, share, esp, ret, who; int i; float a, all;
+    if (MEM32(clip) != 0x79786573u || MEM32(clip + 4) != 0x636E6164u || MEM32(clip + 8) != 0x65u || (marks & 0x20u)) { sub_000610D0_orig(); return; }  /* "sexydance" */
+    for (i = 0; i < 8 && seam[i].anim != anim; i++) ;
+    if (marks & 0x20000000u) { if (i == 8) { i = next; next = (next + 1) & 7; } seam[i].anim = anim; seam[i].clip = clip; }
+    if (i == 8) { sub_000610D0_orig(); return; }
+    a = MEMF(anim + 0x10) / (0.1f * MEMF(clip + 0x38));
+    if (seam[i].clip != clip || !(a >= 0.0f && a < 1.0f)) { seam[i].anim = 0; sub_000610D0_orig(); return; }
+    a = 1.0f - (1.0f - a) * (1.0f - a);
+    at = MEM32(anim + 0x10); was = MEM32(anim + 0x18); share = MEM32(anim + 0x1C); all = MEMF(anim + 0x1C);
+    esp = g_esp; ret = MEM32(esp); who = MEM32(esp + 4);
+    MEM32(anim + 0x10) = MEM32(anim + 0x18) = 0x3F7FF972u; MEMF(anim + 0x1C) = all * (1.0f - a);     /* the game's own last moment */
+    sub_000610D0_orig();
+    g_esp = esp; MEM32(esp) = ret; MEM32(esp + 4) = who; g_ecx = anim;
+    MEM32(anim + 0x10) = at; MEM32(anim + 0x18) = was; MEMF(anim + 0x1C) = all * a;
+    sub_000610D0_orig();
+    MEM32(anim + 0x1C) = share;
+}
+
 /* One step of the game. FG_TRACE=file: where everything is, ten times a second, to compare two runs. */
 void sub_0006E730_orig(void);
 void sub_0006E730(void)
