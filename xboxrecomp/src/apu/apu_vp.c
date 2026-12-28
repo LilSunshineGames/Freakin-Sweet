@@ -1538,6 +1538,8 @@ done:
  * Voice processing (main per-voice function)
  * ============================================================ */
 
+volatile int mcpx_apu_center_music;     /* see apu.h */
+
 static void voice_process(MCPXAPUState *d,
                           float mixbins[NUM_MIXBINS][NUM_SAMPLES_PER_FRAME],
                           float sample_buf[NUM_SAMPLES_PER_FRAME][2],
@@ -1625,6 +1627,16 @@ static void voice_process(MCPXAPUState *d,
     int active = voice_get_mask(d, v, NV_PAVS_VOICE_PAR_STATE,
                                 NV_PAVS_VOICE_PAR_STATE_ACTIVE_VOICE);
     if (!active) return;
+
+    if (stereo && !multipass && mcpx_apu_center_music
+            && voice_get_mask(d, v, NV_PAVS_VOICE_CFG_FMT,
+                              NV_PAVS_VOICE_CFG_FMT_CONTAINER_SIZE)
+                   == NV_PAVS_VOICE_CFG_FMT_CONTAINER_SIZE_ADPCM) {
+        for (int i = 0; i < NUM_SAMPLES_PER_FRAME; i++) {
+            samples[i][0] = samples[i][1] =
+                0.5f * (samples[i][0] + samples[i][1]);
+        }
+    }
 
     /* Get volume bins */
     int bin[8];

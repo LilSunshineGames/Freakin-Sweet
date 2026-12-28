@@ -38,6 +38,10 @@ void mcpx_apu_play_test_tone(MCPXAPUState *d);
  * tap go on as usual. RECOMP_MUTE=1 sets it at start; a port can also use
  * it (say, while its window is in the background). */
 void mcpx_apu_set_device_muted(int on);
+/* 1: stereo ADPCM voices, which is how a title keeps its music, play the
+ * average of their two sides on both. Stereo PCM, such as the sound of a
+ * film, is left as it is. A port may change it at any time. */
+extern volatile int mcpx_apu_center_music;
 
 /* ============================================================
  * Software mixer - DirectSound buffer bridge

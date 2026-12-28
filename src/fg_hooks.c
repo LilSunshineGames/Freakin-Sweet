@@ -137,6 +137,8 @@ static const char ini_text[] =
 "\r\n[game]\r\n"
 "; on: start without the legal notice and the logos\r\n"
 "skip_intro=off\r\n"
+"; Music: stereo (as on the disc, where parts of it are louder on one side) or balanced (the same on both)\r\n"
+"music=stereo\r\n"
 "\r\n[controller]\r\n"
 "; For Nintendo pads. labels: the button marked A is A. positions: the bottom button is A, as on an Xbox pad.\r\n"
 "buttons=labels\r\n"
@@ -181,7 +183,7 @@ static void fg_ini(const char *dir)
         { "controller", "buttons", "FG_BUTTONS", "labels", 0 }, { "controller", "rumble", "FG_RUMBLE", "on", 1 },
         { "video", "real_60", "FG_TRUE60", "off", 1 },
         { "mouse", "camera", "FG_MOUSE", "on", 1 }, { "mouse", "speed", "FG_MOUSE_SPEED", "5", 0 }, { "mouse", "up_down", "FG_MOUSE_UPDOWN", "normal", 0 },
-        { "game", "skip_intro", "FG_SKIP_INTRO", "off", 1 } };
+        { "game", "skip_intro", "FG_SKIP_INTRO", "off", 1 }, { "game", "music", "FG_MUSIC", "stereo", 0 } };
     char path[MAX_PATH + 16], v[64]; FILE *f; size_t i;
     snprintf(path, sizeof path, "%s\\familyguy.ini", dir);
     if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES && (f = fopen(path, "wb"))) { fwrite(ini_text, 1, sizeof ini_text - 1, f); fclose(f); }
