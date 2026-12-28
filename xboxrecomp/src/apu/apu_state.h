@@ -551,6 +551,7 @@ void mcpx_apu_fe_resumed(MCPXAPUState *d);
 void mcpx_apu_dsp_init(MCPXAPUState *d);
 void mcpx_apu_dsp_finalize(MCPXAPUState *d);
 void mcpx_apu_update_dsp_preference(MCPXAPUState *d);
+int mcpx_apu_mixdown_all(void);
 void mcpx_apu_dsp_frame(MCPXAPUState *d, float mixbins[NUM_MIXBINS][NUM_SAMPLES_PER_FRAME]);
 void mcpx_apu_dsp_ack_poll(MCPXAPUState *d);
 void mcpx_apu_dsp_gprst_write(uint32_t val);

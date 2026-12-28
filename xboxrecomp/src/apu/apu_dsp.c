@@ -104,7 +104,7 @@ static void dsp_ack_init(void)
  * Default ON. RECOMP_APU_MIXDOWN_ALL=0 restores the previous two-bin read,
  * because this changes audible output for every title and an escape hatch
  * costs one branch. */
-static int mcpx_apu_mixdown_all(void)
+int mcpx_apu_mixdown_all(void)
 {
     static int on = -1;
     if (on < 0) {
@@ -275,7 +275,10 @@ void mcpx_apu_dsp_frame(MCPXAPUState *d,
              *
              * Even bins left, odd bins right, which preserves the stereo
              * pairing the guest set up -- bins 6/7 and 8/9 arrive with matched
-             * counts. This is not what a real EP does; it is the cheapest
+             * counts. Bins with no side (centre, LFE, reverb send) never reach
+             * here from a mono voice: voice_process gives them to both
+             * sides, or everything straight ahead leaned left.
+             * This is not what a real EP does; it is the cheapest
              * mixdown that stops discarding audio. */
             float left, right;
             if (mcpx_apu_mixdown_all()) {

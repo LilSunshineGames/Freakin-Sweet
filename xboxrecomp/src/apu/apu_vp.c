@@ -1735,6 +1735,26 @@ static void voice_process(MCPXAPUState *d,
         float g0 = f->gain_valid ? f->gain_prev[b] : g;
         float step = (g - g0) / NUM_SAMPLES_PER_FRAME;
         f->gain_prev[b] = g;
+        /* Front centre (2), LFE (3) and the I3DL2 reverb send (10) have no
+         * left or right, but the stereo mixdown (mcpx_apu_dsp_frame) takes
+         * even bins as left and odd as right. A 3D voice straight ahead
+         * sends 6 and 7 alike plus 2 and 10 louder than 3, so it came out
+         * 7 dB louder on the left. Give such a bin to both sides, half each,
+         * which keeps the sum of the two what it was. A stereo voice is
+         * left alone: it sends its left to 2 and its right to 3. */
+        if (!stereo && (bin[b] == 2 || bin[b] == 3 || bin[b] == 10)
+                && mcpx_apu_mixdown_all()) {
+            for (int i = 0; i < NUM_SAMPLES_PER_FRAME; i++) {
+                /* with HRTF the two channels are the two ears */
+                float m = output_channels == 2
+                        ? 0.5f * (samples[i][0] + samples[i][1])
+                        : samples[i][0];
+                m *= 0.5f * (g0 + step * (i + 1));
+                mixbins[0][i] += m;
+                mixbins[1][i] += m;
+            }
+            continue;
+        }
         for (int i = 0; i < NUM_SAMPLES_PER_FRAME; i++) {
             mixbins[bin[b]][i] +=
                 (g0 + step * (i + 1)) * samples[i][b % output_channels];
