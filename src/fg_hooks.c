@@ -137,7 +137,7 @@ static const char ini_text[] =
 "\r\n[game]\r\n"
 "; on: start without the legal notice and the logos\r\n"
 "skip_intro=off\r\n"
-"; Music: stereo (as on the disc, where parts of it are louder on one side) or balanced (the same on both)\r\n"
+"; Music and background sounds: stereo (as on the disc, where parts of it are louder on one side) or balanced (the same on both)\r\n"
 "music=stereo\r\n"
 "\r\n[controller]\r\n"
 "; For Nintendo pads. labels: the button marked A is A. positions: the bottom button is A, as on an Xbox pad.\r\n"

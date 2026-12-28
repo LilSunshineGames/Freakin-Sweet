@@ -28,7 +28,7 @@ In [RecompLauncher](https://recomplauncher.com) the same steps are done for you.
 - Things no longer vanish at the edges of the screen, and ink outlines stay thin and solid far away
 - Xbox, PlayStation and Switch controllers, by USB or Bluetooth, with rumble
 - Choose what every button and key does, and use the mouse
-- Balance the music, parts of which are louder on one side on the disc (off until you choose it)
+- Balance the music and background sounds, parts of which are louder on one side on the disc (off until you choose it)
 - Skip the logos at the start, if you like (off until you choose it)
 
 **F1, or Back (- on a Switch controller), opens the settings** in the game.

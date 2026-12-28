@@ -435,7 +435,7 @@ static const wchar_t *help(void)
     case R_AA: return L"Smooths jagged edges. Higher needs a faster graphics card.";
     case R_ANISO: return L"Keeps floors and walls sharp when seen at an angle.";
     case R_INK: return L"Clean: solid lines, thinner far away. Original: as on the Xbox, faded and wide.";
-    case R_MUSIC: return is(R_MUSIC, "balanced") ? L"The music is the same on both sides. Voices and other sounds stay as they are." : L"As on the disc, where parts of the music are louder on one side.";
+    case R_MUSIC: return is(R_MUSIC, "balanced") ? L"Music and background sounds are the same on both sides. Voices stay as they are." : L"As on the disc, where parts of the music are louder on one side.";
     case R_SKIP: return is(R_SKIP, "on") ? L"The next start goes past the legal notice and logos, to the title." : L"The legal notice and logos play each time the game starts.";
     case R_BTN: return L"Switch controllers: by the letter on a button, or as on an Xbox pad.";
     case R_RUM: return L"Controller vibration.";
