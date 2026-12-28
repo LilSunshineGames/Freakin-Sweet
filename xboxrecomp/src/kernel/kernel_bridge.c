@@ -538,7 +538,9 @@ static void bridge_write_handle(uint32_t handle_va, HANDLE h);
 #define THOBJ_SIZE        0x200u
 #define THOBJ_SIGNAL      0x004u
 #define THOBJ_EXIT_STATUS 0x120u
-#define THOBJ_MAX         256
+/* As many as there are handle tokens: Family Guy never closes the handle of
+ * its loader thread, one a file, and each keeps its object. */
+#define THOBJ_MAX         16384
 #define THOBJ_PER_PAGE    (0x1000u / THOBJ_SIZE)
 
 static uint32_t s_thobj_va[THOBJ_MAX];     /* 0 = slot never carved */
@@ -1002,11 +1004,17 @@ static HANDLE bridge_take_handle(uint32_t token);
  * what XAPI's OpenEvent/OpenMutex/OpenSemaphore call. A title that hands its
  * worker thread events by name waits for ever if the open is a stub: the
  * worker signals nothing and the creator never wakes. A name lives as long as
- * any handle to it is open. */
-#define NAMED_MAX     128
+ * any handle to it is open.
+ *
+ * The table grows. Family Guy's file loader opens two events by name for each
+ * file it loads and never closes them, so their names live for ever. With 128
+ * places, its 65th file waited for ever on a loading screen. */
+#define NAMED_STEP    128
 #define NAMED_LEN     96
 #define NAMED_HANDLES 16
-static struct { char name[NAMED_LEN]; uint32_t tok[NAMED_HANDLES]; } s_named[NAMED_MAX];
+typedef struct { char name[NAMED_LEN]; uint32_t tok[NAMED_HANDLES]; } named_t;
+static named_t *s_named;       /* s_named_max places; both under s_named_lock */
+static int s_named_max;
 static volatile LONG s_named_lock;
 static HANDLE   bridge_resolve_handle(uint32_t token);
 static uint32_t bridge_handle_token_ex(HANDLE h, int fresh);
@@ -1036,7 +1044,7 @@ static int named_open(const char *name, uint32_t handle_va)
 {
     int i, k, ok = 0;
     named_lock();
-    for (i = 0; i < NAMED_MAX && !ok; i++) {
+    for (i = 0; i < s_named_max && !ok; i++) {
         HANDLE dup = NULL;
         uint32_t src = 0;
         int slot = -1;
@@ -1061,18 +1069,27 @@ static int named_open(const char *name, uint32_t handle_va)
 
 static void named_register(const char *name, uint32_t token)
 {
-    int i;
+    int i, ok;
     named_lock();
-    for (i = 0; i < NAMED_MAX; i++)
-        if (!s_named[i].name[0]) {
-            memset(&s_named[i], 0, sizeof s_named[i]);
-            strcpy(s_named[i].name, name);
-            s_named[i].tok[0] = token;
-            break;
+    for (i = 0; i < s_named_max && s_named[i].name[0]; i++)
+        ;
+    if (i == s_named_max) {
+        named_t *t = realloc(s_named, (s_named_max + NAMED_STEP) * sizeof *t);
+        if (t) {
+            memset(t + s_named_max, 0, NAMED_STEP * sizeof *t);
+            s_named = t;
+            s_named_max += NAMED_STEP;
         }
+    }
+    ok = i < s_named_max;
+    if (ok) {
+        memset(&s_named[i], 0, sizeof s_named[i]);
+        strcpy(s_named[i].name, name);
+        s_named[i].tok[0] = token;
+    }
     named_unlock();
-    if (i == NAMED_MAX)
-        fprintf(stderr, "  [KERNEL] named-object table full; \"%s\" not registered\n", name);
+    if (!ok)
+        fprintf(stderr, "  [KERNEL] out of memory; \"%s\" not registered\n", name);
 }
 
 static void named_closed(uint32_t token)
@@ -1080,7 +1097,7 @@ static void named_closed(uint32_t token)
     int i, k;
     if (!token) return;
     named_lock();
-    for (i = 0; i < NAMED_MAX; i++) {
+    for (i = 0; i < s_named_max; i++) {
         int left = 0, hit = 0;
         if (!s_named[i].name[0]) continue;
         for (k = 0; k < NAMED_HANDLES; k++) {

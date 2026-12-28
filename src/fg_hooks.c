@@ -242,6 +242,7 @@ void fg_defaults(void)
     fg_set("RECOMP_AC97_READY", "1");           /* sound */
     fg_set("RECOMP_ASYNC_IO", "1");             /* video read-ahead only advances on pending reads */
     fg_set("RECOMP_CONTIG_AVOID_IMAGE", "1");   /* else the USB model reads game code as descriptors */
+    fg_set("RECOMP_CONTIG_RECLAIM", "1");       /* reuse freed sound memory, else a long session runs out */
     fg_set("RECOMP_GPU", "1");                  /* draw on the graphics card */
     fg_set("RECOMP_CULL", "1");                 /* ink outlines are inverted hulls */
     fg_set("RECOMP_STRIP_ALT_WINDING", "1");

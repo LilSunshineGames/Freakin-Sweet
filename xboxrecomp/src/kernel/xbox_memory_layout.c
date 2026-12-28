@@ -4399,8 +4399,9 @@ void xbox_FreeThreadStack(uint32_t stack_top)
  * it is free. XBOX_GPU_INSTANCE_DEFAULT stays carved off the top for the
  * GPU-instance bridge.
  *
- * Freed blocks are reused only under RECOMP_HEAP_RECLAIM, as before: without
- * it MmFreeContiguousMemory releases nothing and the arena fills in address
+ * Freed blocks are reused only under RECOMP_CONTIG_RECLAIM=1 (this window
+ * alone) or RECOMP_HEAP_RECLAIM (the heap too), as before: without either
+ * MmFreeContiguousMemory releases nothing and the arena fills in address
  * order. Contiguous blocks are also every texture and vertex buffer a D3D
  * title creates, and those come and go with the scene; a title that frees and
  * reallocates them as each texture pack loads runs the 64 MB window out
@@ -4648,7 +4649,21 @@ void xbox_ContiguousClaim(uint32_t va, uint32_t size)
     contig_unlock();
 }
 
-/* Release a block (RECOMP_HEAP_RECLAIM only). Returns 1 if va is in the
+/* RECOMP_CONTIG_RECLAIM=1: reuse freed contiguous blocks, and leave the
+ * general heap's placement as it is. Family Guy allocates its sound buffers
+ * here and frees them with each level; kept for ever, they filled the window
+ * after half an hour, and then no sound could load. */
+static int contig_reclaim(void)
+{
+    static int on = -1;
+    if (on < 0) {
+        const char *e = getenv("RECOMP_CONTIG_RECLAIM");
+        on = (e && atoi(e) != 0) || xbox_HeapReclaimEnabled();
+    }
+    return on;
+}
+
+/* Release a block (see contig_reclaim). Returns 1 if va is in the
  * window, 0 if this arena never handed it out -- the caller decides whether
  * that is someone else's. */
 int xbox_ContiguousFree(uint32_t va)
@@ -4659,9 +4674,9 @@ int xbox_ContiguousFree(uint32_t va)
     if (va < XBOX_CONTIG_BASE
             || (uint64_t)va >= (uint64_t)XBOX_CONTIG_BASE + XBOX_CONTIG_SIZE)
         return 0;
-    /* Ours, but kept: without RECOMP_HEAP_RECLAIM contiguous memory is never
-     * reused, and 1 stops the caller handing it to the general heap. */
-    if (!xbox_HeapReclaimEnabled())
+    /* Ours, but kept: unless asked for, contiguous memory is never reused,
+     * and 1 stops the caller handing it to the general heap. */
+    if (!contig_reclaim())
         return 1;
     first = (va - XBOX_CONTIG_BASE) / CONTIG_PAGE;
 
