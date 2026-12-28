@@ -134,6 +134,9 @@ static const char ini_text[] =
 "fullscreen=off\r\n"
 "; graphics card, or cpu (slow, original look, for troubleshooting)\r\n"
 "renderer=gpu\r\n"
+"\r\n[game]\r\n"
+"; on: start without the legal notice and the logos\r\n"
+"skip_intro=off\r\n"
 "\r\n[controller]\r\n"
 "; For Nintendo pads. labels: the button marked A is A. positions: the bottom button is A, as on an Xbox pad.\r\n"
 "buttons=labels\r\n"
@@ -177,7 +180,8 @@ static void fg_ini(const char *dir)
         { "video", "renderer", "RECOMP_GPU", "gpu", 2 },
         { "controller", "buttons", "FG_BUTTONS", "labels", 0 }, { "controller", "rumble", "FG_RUMBLE", "on", 1 },
         { "video", "real_60", "FG_TRUE60", "off", 1 },
-        { "mouse", "camera", "FG_MOUSE", "on", 1 }, { "mouse", "speed", "FG_MOUSE_SPEED", "5", 0 }, { "mouse", "up_down", "FG_MOUSE_UPDOWN", "normal", 0 } };
+        { "mouse", "camera", "FG_MOUSE", "on", 1 }, { "mouse", "speed", "FG_MOUSE_SPEED", "5", 0 }, { "mouse", "up_down", "FG_MOUSE_UPDOWN", "normal", 0 },
+        { "game", "skip_intro", "FG_SKIP_INTRO", "off", 1 } };
     char path[MAX_PATH + 16], v[64]; FILE *f; size_t i;
     snprintf(path, sizeof path, "%s\\familyguy.ini", dir);
     if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES && (f = fopen(path, "wb"))) { fwrite(ini_text, 1, sizeof ini_text - 1, f); fclose(f); }
@@ -357,6 +361,23 @@ void sub_0001E650(void)
         if (MEM32(i) == 0x74706D61u && MEM32(i + 4) == 28 && MEM16(i + 28) == 0) MEM16(i + 28) = 1;
     n = MEM32(marks + 8);
     if (n <= 4096 && 4 + n * 28 <= MEM32(marks + 4)) for (i = 0; i < n; i++) MEM32(marks + 12 + i * 28 + 20) &= ~0x20u;
+}
+
+/* Plays a film (edx: its name). The title passes over all of them if its own mark for that is 0 (at [0x16225C] + 5);
+ * so do the ones before the title screen, and no other, if the player chose to skip them. */
+void sub_0004E480_orig(void);
+void sub_0004E480(void)
+{
+    static const char *const intro[] = { "Legal", "Logo_Fox", "Logo_2K", "Logo_HVS" };
+    static int skip = -1; uint32_t name = g_edx, mark = MEM32(0x16225C) + 5; uint8_t was; int i, k;
+    if (skip < 0) { const char *e = getenv("FG_SKIP_INTRO"); skip = e && atoi(e) > 0; }
+    if (skip) for (i = 0; i < 4; i++) {
+        for (k = 0; intro[i][k] && MEM8(name + k) == (uint8_t)intro[i][k]; k++) ;
+        if (intro[i][k] || MEM8(name + k)) continue;
+        was = MEM8(mark); MEM8(mark) = 0; sub_0004E480_orig(); MEM8(mark) = was;
+        return;
+    }
+    sub_0004E480_orig();
 }
 
 /* One step of the game. FG_TRACE=file: where everything is, ten times a second, to compare two runs. */
