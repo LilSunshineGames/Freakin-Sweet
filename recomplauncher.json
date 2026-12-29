@@ -130,7 +130,7 @@
     {
       "id": "frame_rate",
       "label": "Frame Rate",
-      "help": "30 is the original. Smoothed adds in-between pictures. 60 (real) runs the game itself at 60, with less delay; not every level was tested with it.",
+      "help": "30 is the original, and the default. Smoothed draws extra pictures in between, which adds input lag. 60 (real) is experimental: the game itself runs at 60, without that lag, but some things may act up and not every level was tested.",
       "group": "Picture",
       "choices": [
         {
@@ -183,7 +183,7 @@
         }
       ],
       "defaults": {
-        "video/frame_rate": "60",
+        "video/frame_rate": "30",
         "video/real_60": "off"
       }
     },

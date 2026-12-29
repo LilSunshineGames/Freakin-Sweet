@@ -31,7 +31,7 @@ enum { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_SKIP, R_MOUSE, R_SP
 static wchar_t s_auto[32], s_custom[R_COUNT][16]; static char s_customv[R_COUNT][16];
 static Row row[R_COUNT] = {
     { L"Resolution", "video", "resolution", { { s_auto, "auto" }, { L"480p (original)", "480" }, { L"720p", "720" }, { L"1080p", "1080" }, { L"1440p", "1440" }, { L"2160p (4K)", "2160" } }, 6, 0 },
-    { L"Frame rate", "video", "frame_rate", { { L"30 (original)", "30" }, { L"60 (smoothed)", "60" }, { L"60 (real)", "real" }, { L"90 (smoothed)", "90" }, { L"120 (smoothed)", "120" }, { L"150 (smoothed)", "150" }, { L"180 (smoothed)", "180" } }, 7, 1 },
+    { L"Frame rate", "video", "frame_rate", { { L"30 (original)", "30" }, { L"60 (smoothed)", "60" }, { L"60 (real)", "real" }, { L"90 (smoothed)", "90" }, { L"120 (smoothed)", "120" }, { L"150 (smoothed)", "150" }, { L"180 (smoothed)", "180" } }, 7, 0 },
     { L"Full screen", "video", "fullscreen", { { L"Off", "off" }, { L"On", "on" } }, 2, 0 },
     { L"Widescreen", "video", "widescreen", { { L"Off", "off" }, { L"On", "on" } }, 2, 1 },
     { L"Smooth edges", "video", "antialiasing", { { L"Off", "1" }, { L"2x", "2" }, { L"4x", "4" }, { L"8x", "8" } }, 4, 2 },
@@ -423,9 +423,9 @@ static const wchar_t *help(void)
     switch (sel()) {
     case R_RES: return L"How sharp the picture is. Higher needs a faster graphics card.";
     case R_FPS:
-        if (is(R_FPS, "real")) return s_real ? L"The game itself runs at 60. Not tested in every level." : L"The game itself runs at 60. Not tested in every level. Starts after a restart.";
-        if (is(R_FPS, "30")) return L"As on the Xbox.";
-        return L"The game runs at 30, and extra pictures are drawn in between.";
+        if (is(R_FPS, "real")) return s_real ? L"Experimental: the game itself runs at 60, so some things may act up." : L"Experimental: the game itself runs at 60, so some things may act up. Needs a restart.";
+        if (is(R_FPS, "30")) return L"As on the Xbox, and the safest choice.";
+        return L"Adds input lag: buttons react a little later. Extra pictures are drawn in between.";
     case R_FULL: return L"Alt+Enter and F11 do this too.";
     case R_WIDE: return L"The game's own 16:9 picture. Off is 4:3 with black bars. Changes after a restart.";
     case R_AA: return L"Smooths jagged edges. Higher needs a faster graphics card.";

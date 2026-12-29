@@ -24,7 +24,7 @@ In [RecompLauncher](https://recomplauncher.com) the same steps are done for you.
 ## What's different from the Xbox
 
 - Any resolution up to 4K, widescreen, smooth edges and sharper textures
-- 60 pictures a second, up to 180, or the game itself at 60
+- If you choose it: 60 pictures a second, up to 180, or the game itself at 60 (experimental)
 - Things no longer vanish at the edges of the screen, and ink outlines stay thin and solid far away
 - Xbox, PlayStation and Switch controllers, by USB or Bluetooth, with rumble
 - Choose what every button and key does, and use the mouse
@@ -38,7 +38,7 @@ These are the keys to begin with. All but the F keys and Alt+Enter can be change
 |---|---|
 | F1 | settings |
 | Alt+Enter or F11 | full screen |
-| F9 | in-between pictures on or off |
+| F9 | in-between pictures on or off, with a *smoothed* frame rate |
 | F12 | screenshot |
 | W A S D | move |
 | I J K L, or the mouse | camera |
@@ -57,9 +57,12 @@ the right stick does, which is only a little to each side.
 
 ### Frame rate
 
-The game moves its world 30 times a second. *Smoothed* settings leave that alone and draw extra pictures in between, which
-costs about 17 ms of delay. *60 (real)* runs the game itself at 60, without that delay. Things the game counts in steps
-instead of time were corrected for it, but not every level was checked: if something runs too fast, go back to smoothed.
+**30 (original)** is the default: the game as it was made. The others are there to try, each with a catch:
+
+- **60 to 180 (smoothed) add input lag.** The game still moves its world 30 times a second, and extra pictures are drawn in
+  between, so buttons react about 17 ms later.
+- **60 (real) is experimental.** The game itself runs at 60, without that lag. Things it counts in steps instead of time were
+  corrected for it, but not every level was checked: if something acts up, go back to 30.
 
 ## Known limits
 

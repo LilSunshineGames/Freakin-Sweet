@@ -118,9 +118,11 @@ static const char ini_text[] =
 "\r\n[video]\r\n"
 "; Lines drawn: auto (your monitor's), or a number: 480 is the original, 720, 1080, 1440, 2160...\r\n"
 "resolution=auto\r\n"
-"; Frames shown per second: 30 is the original, 60, 90, 120, 150 or 180. F9 switches it on and off.\r\n"
-"frame_rate=60\r\n"
-"; on: the game itself runs at 60 instead of 30, and frame_rate and F9 do nothing. Not tested in every level.\r\n"
+"; Frames shown per second: 30 is the original. 60, 90, 120, 150 or 180 draw extra pictures in between, which adds\r\n"
+"; input lag: buttons react a little later. F9 switches those on and off.\r\n"
+"frame_rate=30\r\n"
+"; EXPERIMENTAL. on: the game itself runs at 60 instead of 30, and frame_rate and F9 do nothing. Some things may act\r\n"
+"; up, and not every level was tested.\r\n"
 "real_60=off\r\n"
 "; on: the game's own 16:9 mode. off: 4:3 with black bars.\r\n"
 "widescreen=on\r\n"
@@ -173,7 +175,7 @@ void fg_restart(void)
 static void fg_ini(const char *dir)
 {
     static const struct { const char *sec, *key, *env, *dflt; int onoff; } k[] = {
-        { "video", "resolution", "RECOMP_GPU_LINES", "auto", 0 }, { "video", "frame_rate", "RECOMP_GPU_FPS", "60", 0 },
+        { "video", "resolution", "RECOMP_GPU_LINES", "auto", 0 }, { "video", "frame_rate", "RECOMP_GPU_FPS", "30", 0 },
         { "video", "widescreen", "RECOMP_VIDEO_WIDESCREEN", "on", 1 }, { "video", "antialiasing", "RECOMP_GPU_MSAA", "4", 0 },
         { "video", "outlines", "FG_OUTLINES", "clean", 0 },
         { "video", "anisotropic", "RECOMP_GPU_ANISO", "16", 0 }, { "video", "fullscreen", "RECOMP_FULLSCREEN", "off", 1 },
