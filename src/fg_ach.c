@@ -83,9 +83,11 @@ void sub_00044390(void) { before(); sub_00044390_orig(); after(); }
 extern void sub_00071060_orig(void);
 void sub_00071060(void)
 {
-    char name[6]; name_at(MEM32(g_esp + 8) + 0x10, name);
-    if (name[0] != '9' && strcmp(name + 2, "_00")) {        /* not a loading screen or what an area's levels share */
+    static char last[6]; char name[6]; name_at(MEM32(g_esp + 8) + 0x10, name);
+    if ((s_loaded || strcmp(name, last)) &&                 /* a level has several files: once is enough */
+        name[0] != '9' && strcmp(name + 2, "_00")) {        /* not a loading screen or what an area's levels share */
         int other;
+        strcpy(last, name);
         look(0); other = s_other; s_loaded = s_other = 0;
         if (other) { rl_ach_save_loaded(); tell_areas(0, 1); }
         if (!strcmp(name, "44_01") && at_last_level()) tell("playground_done", other);
