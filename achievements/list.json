@@ -3,7 +3,7 @@
   "game": "familyguyrecomp",
   "source": "events",
   "console": "xbox",
-  "versions": ">=1.0.8",
+  "versions": ">=1.0.9",
   "achievements": [
     {"id": 1, "title": "Out of the House", "description": "Finish the Griffin house", "points": 5, "type": "progression", "event": "house_done"},
     {"id": 2, "title": "Discharged", "description": "Finish the hospital", "points": 10, "type": "progression", "event": "hospital_done"},
