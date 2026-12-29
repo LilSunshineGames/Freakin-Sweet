@@ -19,7 +19,11 @@
         {
           "type": "folder"
         }
-      ]
+      ],
+      "check": {
+        "xdvdfs": "ArcadeXbox09-08-06.XLO",
+        "file": "ArcadeXbox09-08-06.XLO"
+      }
     }
   ],
   "prepare": {
@@ -329,6 +333,29 @@
       }
     },
     {
+      "id": "skip_intro",
+      "label": "Skip Intro Clips",
+      "help": "Starts without the legal notice and the logos.",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "game/skip_intro": "off"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "game/skip_intro": "on"
+          }
+        }
+      ],
+      "defaults": {
+        "game/skip_intro": "off"
+      }
+    },
+    {
       "id": "buttons",
       "label": "Nintendo Buttons",
       "help": "On a Nintendo controller, A is the button marked A, or the bottom button as on an Xbox controller.",
@@ -511,6 +538,10 @@
       "graphics": {
         "d3d11": "10_0"
       }
+    },
+    "minimum": {
+      "os": "64-bit Windows 10 or 11",
+      "storage": "About 4 GB of free space"
     }
   }
 }
