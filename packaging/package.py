@@ -106,6 +106,7 @@ def main():
     lib("kernel", "xbox_kernel"); link.append("-lbcrypt"); lib("audio", "xbox_dsound"); lib("usb", "xbox_usb"); lib("apu", "xbox_apu"); link.append("-lxaudio2_8")
     lib("video", "xbox_video"); lib("d3d", "xbox_d3d8"); link += "-ld3d11 -ld3dcompiler -ldxgi -ldxguid".split(); lib("input", "xbox_input"); link.append("-lxinput1_4")
     lib("input/mapping", "xbox_input_map"); link.append("-lm"); lib("nv2a", "xbox_nv2a"); lib("platform", "host_time"); lib("platform", "recomp_exit_hook"); link += "-lkernel32 -lmfplat -lmfreadwrite -lmfuuid -lmf -lwinmm -lole32 -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32".split()
+    run("windres", "icon.rc", os.path.join(rt, "icon.o"), cwd=os.path.join(ROOT, "launcher")); link.append("runtime/icon.o")
     for f in os.listdir(rt):
         run("strip", "-g", "-D", os.path.join(rt, f))
     with open(os.path.join(rt, "link.txt"), "w", newline="\n") as f:

@@ -44,6 +44,8 @@ add_executable(${PROJECT_NAME} WIN32 $<TARGET_OBJECTS:glue> ${RECOMP_GEN_SOURCES
 target_link_libraries(${PROJECT_NAME} PRIVATE xboxrecomp)
 target_include_directories(${PROJECT_NAME} PRIVATE src src/recomp ${XBOXRECOMP_DIR}/include ${XBOXRECOMP_DIR}/src)
 if(WIN32)
+    enable_language(RC)
+    target_sources(${PROJECT_NAME} PRIVATE launcher/icon.rc)
     target_link_libraries(${PROJECT_NAME} PRIVATE
         d3d11 d3dcompiler dxgi dxguid xinput1_4 winmm dbghelp ${SDL2_MINGW}/lib/libSDL2.a
         gdi32 user32 imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32 winmm)

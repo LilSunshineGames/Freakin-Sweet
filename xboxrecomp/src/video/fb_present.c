@@ -528,13 +528,19 @@ static DWORD WINAPI fb_thread(LPVOID unused)
     (void)unused;
 
     {
-        WNDCLASSA wc;
+        WNDCLASSEXA wc;
         memset(&wc, 0, sizeof(wc));
+        wc.cbSize        = sizeof(wc);
         wc.lpfnWndProc   = fb_wndproc;
         wc.hInstance     = GetModuleHandleA(NULL);
         wc.hCursor       = LoadCursorA(NULL, IDC_ARROW);
         wc.lpszClassName = "XboxRecompFramebuffer";
-        RegisterClassA(&wc);
+        /* The program's own icon, if it has one: resource 1. Without it these are NULL, Windows' plain icon. */
+        wc.hIcon   = (HICON)LoadImageA(wc.hInstance, MAKEINTRESOURCEA(1), IMAGE_ICON,
+                                       GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
+        wc.hIconSm = (HICON)LoadImageA(wc.hInstance, MAKEINTRESOURCEA(1), IMAGE_ICON,
+                                       GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+        RegisterClassExA(&wc);
     }
     {
         /* RECOMP_WINDOW_SCALE (1-8, default 2, as in the SDL window): the
