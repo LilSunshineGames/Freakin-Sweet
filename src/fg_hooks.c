@@ -346,16 +346,16 @@ void sub_00040020_orig(void);
 void sub_00040020(void)       /* look for walls from where the step began (+0x210) to here (+0x170), and push out */
 {
     uint32_t who = g_ecx, step = MEM32(0x137420); uint8_t was[0x30]; int i = s_at;
-    if (i < 0 || who != s_now || s_enter[i].who != who || !memcmp(XBOX_PTR(who + 0x210), XBOX_PTR(who + 0x170), 12)) { sub_00040020_orig(); return; }
+    if (i < 0 || who != s_now || s_enter[i].who != who || !memcmp((void *)XBOX_PTR(who + 0x210), (void *)XBOX_PTR(who + 0x170), 12)) { sub_00040020_orig(); return; }
     if (s_enter[i].loop && ((step - s_enter[i].start) & 1)) {        /* the first of the two: leave it to the next */
-        if (s_enter[i].held != step) { memcpy(s_enter[i].from, XBOX_PTR(who + 0x210), 0x30); s_enter[i].held = step; }
+        if (s_enter[i].held != step) { memcpy(s_enter[i].from, (void *)XBOX_PTR(who + 0x210), 0x30); s_enter[i].held = step; }
         MEM32(who + 0x2F0) = MEM32(who + 0x2F4) = 0; MEM8(who + 0x2F8) = 0; MEM32(who + 0x2FC) = 0xBF800000u; MEM16(who + 0x2D6) = 0;   /* none hit */
         g_esp += 8; return;
     }
     if (s_enter[i].held + 1 != step) { sub_00040020_orig(); return; }
-    memcpy(was, XBOX_PTR(who + 0x210), 0x30); memcpy(XBOX_PTR(who + 0x210), s_enter[i].from, 0x30);
+    memcpy(was, (void *)XBOX_PTR(who + 0x210), 0x30); memcpy((void *)XBOX_PTR(who + 0x210), s_enter[i].from, 0x30);
     sub_00040020_orig();
-    memcpy(XBOX_PTR(who + 0x210), was, 0x30);
+    memcpy((void *)XBOX_PTR(who + 0x210), was, 0x30);
 }
 static void entrance(uint32_t pc)       /* a line of the script: does one start, go on or end here? */
 {
