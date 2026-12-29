@@ -384,11 +384,11 @@ static void entrance_show(void)
 {
     int i, k;
     for (i = 0; i < 32; i++) {
-        float now[3], far = 0; uint32_t who = s_enter[i].who; int f = s_enter[i].fresh;
+        float now[3], gap = 0; uint32_t who = s_enter[i].who; int f = s_enter[i].fresh;
         s_enter[i].fresh = 0;
         if (!who || !f || s_enter[i].code != MEM32(who + 0x1B8)) continue;
-        for (k = 0; k < 3; k++) { now[k] = MEMF(who + 0x170 + k * 4); far += fabsf(now[k] - s_enter[i].last[k]); }
-        if (f == 1 || !(far < 3)) { memcpy(s_enter[i].last, now, 12); continue; }          /* it starts here, or was set elsewhere */
+        for (k = 0; k < 3; k++) { now[k] = MEMF(who + 0x170 + k * 4); gap += fabsf(now[k] - s_enter[i].last[k]); }
+        if (f == 1 || !(gap < 3)) { memcpy(s_enter[i].last, now, 12); continue; }          /* it starts here, or was set elsewhere */
         for (k = 0; k < 3; k++) {
             s_enter[i].real[k] = now[k]; s_enter[i].put[k] = f == 2 ? s_enter[i].last[k] : (s_enter[i].last[k] + now[k]) * 0.5f;
             MEMF(who + 0x170 + k * 4) = s_enter[i].put[k];
