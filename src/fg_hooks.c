@@ -310,6 +310,53 @@ void sub_0005ECB0(void)
     sub_0005ECB0_orig();
 }
 
+/* An enemy's entrance: a move is played, such as a roll out of a window, and then the fight starts. The move itself
+ * carries them, and a wall is looked for once in each step. With steps half as long the fishermen at the docks never
+ * got over the window sill: each was pushed back into the room. So for just that move such a character keeps the
+ * original's steps: every other one is left out, and the next takes in the time of both. */
+static struct { uint32_t who, code, loop, end, step; int idle; } s_enter[32];
+static uint32_t s_now; static int s_whole;
+static int entrance_at(uint32_t pc)
+{
+    uint32_t w = MEM32(pc), r = w >> 8 & 0xFF00u, end = pc + 4 + (w & 0xFFFFu) * 4, i;
+    if ((w & 0xFF00FFC0u) != 0x7A000000u || (w & 0x3Fu) < 6) return 0;
+    if (MEM32(pc + 4) != (0x80FF0000u | r) || MEM32(pc + 8) != 0x4A810u) return 0;                              /* play it */
+    if ((MEM32(pc + 12) & 0xFF00FFFFu) != (0x81000000u | r) || MEM32(pc + 16) != 0x494B0u) return 0;            /* still playing? */
+    if (MEM32(end - 8) != 0x47FFFF00u || end + (int16_t)MEM32(end - 4) * 4 != pc + 12 || MEM32(end - 4) >> 16 != 0x7800u) return 0;
+    for (i = 0; i < 3; i++)                                                                                      /* then: fight (9) */
+        if ((MEM32(end + i * 4) & 0xFF00FFFFu) == 0x3200FF09u && MEM32(end + i * 4 + 4) == 0x7E000000u) return 1;
+    return 0;
+}
+void sub_000410B0_orig(void);
+void sub_000410B0(void)       /* one character's step (ecx): its script, its movement, and what it runs into */
+{
+    static const uint32_t clocks[3] = { 0x137428, 0x13742C, 0x174FC0 };
+    uint32_t was_now = s_now, step = MEM32(0x137420); float was[3]; int was_whole = s_whole, i, k, both = 0;
+    s_now = g_ecx; s_whole = 0;
+    if (fg_true60()) for (i = 0; i < 32; i++) if (s_enter[i].who == s_now) {
+        if (s_enter[i].code != MEM32(s_now + 0x1B8) || step - s_enter[i].step > 2 || s_enter[i].idle++ > 3) { s_enter[i].who = 0; break; }
+        if (fg_odd_step()) { s_now = was_now; s_whole = was_whole; g_esp += 4; return; }
+        both = step - s_enter[i].step == 2; s_enter[i].step = step; break;
+    }
+    if (both) { s_whole = 1; for (k = 0; k < 3; k++) { was[k] = MEMF(clocks[k]); MEMF(clocks[k]) = was[k] * 2; } }
+    sub_000410B0_orig();
+    if (both) for (k = 0; k < 3; k++) MEMF(clocks[k]) = was[k];
+    s_now = was_now; s_whole = was_whole;
+}
+static void entrance(uint32_t pc)       /* a line of the script: does one start, go on or end here? */
+{
+    int i, at = -1;
+    for (i = 0; i < 32; i++) if (s_enter[i].who == s_now) {
+        if (pc == s_enter[i].loop) s_enter[i].idle = 0; else if (pc == s_enter[i].end) s_enter[i].who = 0;
+        return;
+    }
+    if (MEM32(pc) >> 24 != 0x7A || MEM32(pc + 8) != 0x4A810u || !entrance_at(pc)) return;
+    for (i = 0; i < 32; i++) if (!s_enter[i].who || MEM32(0x137420) - s_enter[i].step > 2) at = i;
+    if (at < 0) return;
+    s_enter[at].who = s_now; s_enter[at].code = MEM32(s_now + 0x1B8); s_enter[at].loop = pc + 12; s_enter[at].idle = 0;
+    s_enter[at].end = pc + 4 + (MEM32(pc) & 0xFFFFu) * 4; s_enter[at].step = MEM32(0x137420);
+}
+
 /* The level scripts count some short waits in steps. The same few lines are copied into every level, so they are
  * known by sight: pc is the line about to run; returns the line to run instead. Registers are at [sp + 0x2C]. */
 uint32_t fg_script60(uint32_t pc, uint32_t sp)
@@ -317,6 +364,8 @@ uint32_t fg_script60(uint32_t pc, uint32_t sp)
     static int on = -1; uint32_t w, r;
     if (on < 0) on = fg_true60();
     if (!on) return pc;
+    if (s_now) entrance(pc);
+    if (s_whole) return pc;
     w = MEM32(pc); r = w & 0x00FF0000u;
     if ((w & 0xFF00FFFFu) == 0x8B00FFFFu) {             /* a kept count goes up by one (Stewie's 8 steps) */
         if (MEM32(pc + 4) == 0x78000001u && MEM32(pc + 8) == (0x3200FF00u | r) && fg_odd_step()) return pc + 4;
