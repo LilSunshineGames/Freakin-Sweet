@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "game": "familyguyrecomp",
+  "source": "events",
+  "console": "xbox",
+  "versions": ">=1.0.8",
+  "achievements": [
+    {"id": 1, "title": "Out of the House", "description": "Finish the Griffin house", "points": 5, "type": "progression", "event": "house_done"},
+    {"id": 2, "title": "Discharged", "description": "Finish the hospital", "points": 10, "type": "progression", "event": "hospital_done"},
+    {"id": 3, "title": "Good Behavior", "description": "Finish the police station", "points": 10, "type": "progression", "event": "police_done"},
+    {"id": 4, "title": "Party's Over", "description": "Finish Cheesie Charlie's", "points": 10, "type": "progression", "event": "cheesies_done"},
+    {"id": 5, "title": "Internal Affairs", "description": "Finish the levels inside Peter", "points": 10, "type": "progression", "event": "inside_peter_done"},
+    {"id": 6, "title": "Off the Air", "description": "Finish Channel 5", "points": 10, "type": "progression", "event": "channel5_done"},
+    {"id": 7, "title": "Checked Out", "description": "Finish Geronimo's Palace", "points": 10, "type": "progression", "event": "geronimos_done"},
+    {"id": 8, "title": "Lair Today, Gone Tomorrow", "description": "Finish Bertram's lair", "points": 25, "type": "progression", "event": "lair_done"},
+    {"id": 9, "title": "Photo Finish", "description": "Finish the dog track", "points": 10, "type": "progression", "event": "dog_track_done"},
+    {"id": 10, "title": "Shipping Out", "description": "Finish the docks", "points": 10, "type": "progression", "event": "docks_done"},
+    {"id": 11, "title": "Recess", "description": "Finish the playground", "points": 10, "type": "progression", "event": "playground_done"},
+    {"id": 12, "title": "Roll Credits", "description": "Finish the game", "points": 50, "type": "win", "event": "game_done"}
+  ]
+}

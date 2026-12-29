@@ -6,6 +6,8 @@ The licence texts are in `licenses/`.
 |---|---|---|---|
 | [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), changed (see `xboxrecomp/CHANGES.md` in the repository) | `tools/toolkit`, `tools/runtime` | MIT | `xboxrecomp/` in this repository |
 | Sound and graphics chip code in it, from [xemu](https://github.com/xemu-project/xemu); `apu_core.c` changed | `tools/runtime/libxbox_apu.a`, `libxbox_nv2a.a` | LGPL 2.1 or later | `xboxrecomp/src/apu`, `xboxrecomp/src/nv2a`; the list of files is in `licenses/xboxrecomp-NOTICE.txt` |
+| [Recomp Achievements](https://github.com/elripalda/RecompAchievements), the library, without the parts not used here | `tools/runtime/librl_achievements.a` | its own, free for any game | `achievements/` in this repository |
+| [rcheevos](https://github.com/RetroAchievements/rcheevos) and [cJSON](https://github.com/DaveGamble/cJSON), in it | the same file | MIT | `achievements/sdk/third_party/` in this repository |
 | [SDL](https://libsdl.org) 2.32.10 | `tools/runtime/libSDL2.a` | zlib | https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10 |
 | [Python](https://www.python.org) 3.13.9 | `tools/python` | PSF | https://www.python.org/downloads/release/python-3139/ |
 | [Capstone](https://www.capstone-engine.org) 5.0.9 | `tools/python/site/capstone` | BSD | https://github.com/capstone-engine/capstone/tree/5.0.9 |

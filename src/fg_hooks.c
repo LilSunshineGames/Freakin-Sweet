@@ -234,6 +234,7 @@ void fg_defaults(void)
         freopen(home ? "logs\\familyguy.log" : "familyguy.log", "w", stderr); freopen("NUL", "w", stdout);
     }
     { extern void xbox_InputInit(void); xbox_InputInit(); }
+    { extern void fg_ach_init(void); fg_ach_init(); }
 #endif
     fg_set("RECOMP_PB_EXEC", "1");              /* run the GPU command stream */
     fg_set("RECOMP_PB_WALK", "dma");            /* follow it as the console does, however far ahead the game gets (postgen.py takes out the wait this would break) */
@@ -371,6 +372,7 @@ void sub_0004E480(void)
 {
     static const char *const intro[] = { "Legal", "Logo_Fox", "Logo_2K", "Logo_HVS" };
     static int skip = -1; uint32_t name = g_edx, mark = MEM32(0x16225C) + 5; uint8_t was; int i, k;
+    { extern void fg_ach_film(uint32_t); fg_ach_film(name); }
     if (skip < 0) { const char *e = getenv("FG_SKIP_INTRO"); skip = e && atoi(e) > 0; }
     if (skip) for (i = 0; i < 4; i++) {
         for (k = 0; intro[i][k] && MEM8(name + k) == (uint8_t)intro[i][k]; k++) ;
@@ -398,6 +400,7 @@ void sub_0006E730(void)
     if (fg_true60()) fg_fly_before();
     sub_0006E730_orig();
     if (fg_true60()) fg_fly_after();
+    { extern void fg_ach_step(void); fg_ach_step(); }
     if (first) { const char *p = getenv("FG_TRACE"); first = 0; if (p) f = fopen(p, "w"); }
     if (!f) return;
     QueryPerformanceCounter(&q); QueryPerformanceFrequency(&h); t = (double)q.QuadPart / h.QuadPart;

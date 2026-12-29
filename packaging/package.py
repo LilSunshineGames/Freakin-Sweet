@@ -96,12 +96,13 @@ def main():
         name = name or os.path.basename(path); shutil.copyfile(path, os.path.join(rt, name))
         link.append("runtime/" + name)
     g = os.path.join(out, "CMakeFiles", "glue.dir", "src")
-    for f in ("main", "recomp_manual", "fg_hooks", "fg_pad", "fg_controls", "fg_menu"):
+    for f in ("main", "recomp_manual", "fg_hooks", "fg_pad", "fg_controls", "fg_menu", "fg_ach"):
         add(os.path.join(g, f + ".c.obj"), f + ".o")
     link.append("@generated@")
     link += "-ld3d11 -ld3dcompiler -ldxgi -ldxguid -lxinput1_4 -lwinmm -ldbghelp".split()
     add(os.path.join(sdl, "lib", "libSDL2.a"))
     link += "-lgdi32 -luser32 -limm32 -lole32 -loleaut32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32 -lwinmm".split()
+    add(os.path.join(out, "achievements", "sdk", "librl_achievements.a"))
     lib = lambda d, n: add(os.path.join(out, "xboxrecomp", "src", d, "lib%s.a" % n))
     lib("kernel", "xbox_kernel"); link.append("-lbcrypt"); lib("audio", "xbox_dsound"); lib("usb", "xbox_usb"); lib("apu", "xbox_apu"); link.append("-lxaudio2_8")
     lib("video", "xbox_video"); lib("d3d", "xbox_d3d8"); link += "-ld3d11 -ld3dcompiler -ldxgi -ldxguid".split(); lib("input", "xbox_input"); link.append("-lxinput1_4")

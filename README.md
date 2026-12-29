@@ -83,6 +83,7 @@ it with the parts that were compiled beforehand (`src/`, `xboxrecomp/src/`).
 | `setup/` | what builds the game on the player's PC |
 | `src/` | the game's fixes, controllers, settings menu |
 | `xboxrecomp/` | the toolkit, with this project's changes ([CHANGES.md](xboxrecomp/CHANGES.md)) |
+| `achievements/` | the achievements (`list.json`) and the library that tells RecompLauncher about them |
 | `packaging/` | makes the release zip |
 
 ### Building a release
