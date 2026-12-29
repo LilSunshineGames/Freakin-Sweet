@@ -2,7 +2,7 @@
 """Run after tools.recomp. Renames generated functions that src/fg_hooks.c wraps:
 the original becomes <name>_orig, and every caller reaches the wrapper instead."""
 import glob, re, sys
-HOOKS = ["sub_000B6B70", "sub_000FAE71", "sub_0006E2C0", "sub_00085A30", "sub_000734F0", "sub_0006E730", "sub_0008E870", "sub_0005ECB0", "sub_0004B940", "sub_0004B960", "sub_0001E650", "sub_0004E480", "sub_00044350", "sub_00044390", "sub_00071060", "sub_000410B0"]
+HOOKS = ["sub_000B6B70", "sub_000FAE71", "sub_0006E2C0", "sub_00085A30", "sub_000734F0", "sub_0006E730", "sub_0008E870", "sub_0005ECB0", "sub_0004B940", "sub_0004B960", "sub_0001E650", "sub_0004E480", "sub_00044350", "sub_00044390", "sub_00071060", "sub_000410B0", "sub_00040020"]
 found = set()
 for p in glob.glob("src/recomp/gen/recomp_0*.c"):
     s = o = open(p).read()
