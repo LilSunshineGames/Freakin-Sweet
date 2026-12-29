@@ -315,7 +315,8 @@ void sub_0005ECB0(void)
  * pushed back into the room. So for just that move the pushes come in every other step only, as often as in the
  * original, and the look for a wall then goes back over both steps. They still move in every step.
  * (Getting up after a knockdown is written the same way in the scripts.) */
-static struct { uint32_t who, code, loop, end, start, seen, held; uint8_t from[0x30]; } s_enter[32];
+static struct { uint32_t who, code, loop, end, start, seen, held; uint8_t from[0x30];
+               int fresh, drawn; float last[3], real[3], put[3]; } s_enter[32];
 static uint32_t s_now; static int s_at = -1;        /* the character whose step it is, and its place in the list */
 static int entrance_at(uint32_t pc)
 {
@@ -340,6 +341,7 @@ void sub_000410B0(void)       /* one character's step (ecx): its script, its mov
         break;
     }
     sub_000410B0_orig();
+    if (s_at >= 0 && s_enter[s_at].who == who) s_enter[s_at].fresh = step == s_enter[s_at].start ? 1 : (step - s_enter[s_at].start) & 1 ? 2 : 3;
     s_now = was; s_at = was_at;
 }
 void sub_00040020_orig(void);
@@ -373,6 +375,34 @@ static void entrance(uint32_t pc)       /* a line of the script: does one start,
     if (at < 0) return;
     s_enter[at].who = s_now; s_enter[at].code = MEM32(s_now + 0x1B8); s_enter[at].loop = pc + 12;
     s_enter[at].end = pc + 4 + (MEM32(pc) & 0xFFFFu) * 4; s_enter[at].start = s_enter[at].seen = step; s_enter[at].held = step - 2;
+    s_enter[at].fresh = 1; s_enter[at].drawn = 0;
+}
+/* Only every other step ends clear of the walls, so drawn as they are they would shake against one. Between two steps
+ * they are therefore shown on the straight way from one such place to the next, a 60th of a second late; before the
+ * next step they are put back. The game itself never sees it. */
+static void entrance_show(void)
+{
+    int i, k;
+    for (i = 0; i < 32; i++) {
+        float now[3], far = 0; uint32_t who = s_enter[i].who; int f = s_enter[i].fresh;
+        s_enter[i].fresh = 0;
+        if (!who || !f || s_enter[i].code != MEM32(who + 0x1B8)) continue;
+        for (k = 0; k < 3; k++) { now[k] = MEMF(who + 0x170 + k * 4); far += fabsf(now[k] - s_enter[i].last[k]); }
+        if (f == 1 || !(far < 3)) { memcpy(s_enter[i].last, now, 12); continue; }          /* it starts here, or was set elsewhere */
+        for (k = 0; k < 3; k++) {
+            s_enter[i].real[k] = now[k]; s_enter[i].put[k] = f == 2 ? s_enter[i].last[k] : (s_enter[i].last[k] + now[k]) * 0.5f;
+            MEMF(who + 0x170 + k * 4) = s_enter[i].put[k];
+        }
+        s_enter[i].drawn = 1; if (f == 3) memcpy(s_enter[i].last, now, 12);
+    }
+}
+static void entrance_back(void)
+{
+    int i;
+    for (i = 0; i < 32; i++) if (s_enter[i].drawn) {
+        void *at = (void *)XBOX_PTR(s_enter[i].who + 0x170); s_enter[i].drawn = 0;
+        if (s_enter[i].who && !memcmp(at, s_enter[i].put, 12)) memcpy(at, s_enter[i].real, 12);
+    }
 }
 
 /* The level scripts count some short waits in steps. The same few lines are copied into every level, so they are
@@ -462,9 +492,9 @@ void sub_0006E730(void)
 #ifdef _WIN32
     { extern void fg_mouse_step(float, float *, float *); fg_mouse_step(MEMF(0x13742C), &s_mouse_x, &s_mouse_y); }
 #endif
-    if (fg_true60()) fg_fly_before();
+    if (fg_true60()) { entrance_back(); fg_fly_before(); }
     sub_0006E730_orig();
-    if (fg_true60()) fg_fly_after();
+    if (fg_true60()) { fg_fly_after(); entrance_show(); }
     if (first) { const char *p = getenv("FG_TRACE"); first = 0; if (p) f = fopen(p, "w"); }
     if (!f) return;
     QueryPerformanceCounter(&q); QueryPerformanceFrequency(&h); t = (double)q.QuadPart / h.QuadPart;
