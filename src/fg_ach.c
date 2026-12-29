@@ -19,7 +19,7 @@ static const struct { const char *next, *event; } s_area[] = {
     { "32_04", "dog_track_done" }, { "43_01", "docks_done" } };
 #define LAST_LEVEL "43_04"      /* then the fights ("44_..."), which are not in the list, and the credits */
 
-static char s_seen[LEVELS][6]; static int s_count, s_loaded;
+static char s_seen[LEVELS][6], s_before[LEVELS][6]; static int s_count, s_count_before, s_loaded, s_other;
 
 static void name_at(uint32_t a, char *out) { int i; for (i = 0; i < 5 && (out[i] = (char)MEM8(a + i)); i++) ; out[i] = 0; }
 
@@ -29,20 +29,26 @@ static void tell(const char *event, int earlier)
     if (earlier) rl_ach_event_earlier(event); else rl_ach_event(event);
 }
 
-/* What the title's list holds now; what is new in it is told. */
-static void look(int earlier)
+static void tell_areas(int from, int earlier)
 {
-    static char now[LEVELS][6]; uint32_t g = MEM32(0x1373F8); int n, i, same; size_t k;
+    int i; size_t k;
+    for (i = from; i < s_count; i++) for (k = 0; k < sizeof s_area / sizeof *s_area; k++)
+        if (!strcmp(s_seen[i], s_area[k].next)) tell(s_area[k].event, earlier);
+}
+
+/* What the title's list holds now. What is new in it is told, unless it is another game's. */
+static void look(int other)
+{
+    static char now[LEVELS][6]; uint32_t g = MEM32(0x1373F8); int n, i, same;
     if (g < 0x10000 || g > 0x3F00000) return;
     n = MEM16(g + 0x1B40);
-    if (n > LEVELS || (n == s_count && !earlier)) return;
+    if (n > LEVELS || (n == s_count && !other)) return;
+    memset(now, 0, sizeof now);
     for (i = 0; i < n; i++) name_at(g + 0x1440 + i * 14, now[i]);
     for (same = 0; same < n && same < s_count && !strcmp(now[same], s_seen[same]); same++) ;
-    if (!earlier && same < s_count) same = n;               /* another game, not this one going on: nothing was earned */
-    if (earlier) same = 0;
+    if (same < s_count) other = 1;                          /* not the one going on: nothing was earned */
     memcpy(s_seen, now, sizeof now); s_count = n;
-    for (i = same; i < n; i++) for (k = 0; k < sizeof s_area / sizeof *s_area; k++)
-        if (!strcmp(now[i], s_area[k].next)) tell(s_area[k].event, earlier);
+    if (!other) tell_areas(same, 0);
 }
 
 static int at_last_level(void) { return s_count > 0 && !strcmp(s_seen[s_count - 1], LAST_LEVEL); }
@@ -61,11 +67,17 @@ void fg_ach_film(uint32_t name)
     if (!credits[i] && at_last_level()) { tell("playground_done", 0); tell("game_done", 0); }
 }
 
-/* A saved game becomes the one being played: one the player chose, or the automatic one. */
-static void loaded(void) { rl_ach_save_loaded(); look(1); s_loaded = 1; }
+/* A saved game takes the place of the one being played: one of the player's, or the automatic one. The title does this
+ * for each it shows in its list of them too, then puts the first back, so only the next level to open (below) settles it. */
+static void before(void) { look(0); if (!s_loaded) { memcpy(s_before, s_seen, sizeof s_seen); s_count_before = s_count; } }
+static void after(void)
+{
+    look(1); s_loaded = 1;
+    s_other = s_count != s_count_before || memcmp(s_seen, s_before, s_count * sizeof *s_seen);
+}
 extern void sub_00044350_orig(void), sub_00044390_orig(void);
-void sub_00044350(void) { look(0); sub_00044350_orig(); loaded(); }
-void sub_00044390(void) { look(0); sub_00044390_orig(); loaded(); }
+void sub_00044350(void) { before(); sub_00044350_orig(); after(); }
+void sub_00044390(void) { before(); sub_00044390_orig(); after(); }
 
 /* Opens one of a level's files; the second argument has its name at +0x10. */
 extern void sub_00071060_orig(void);
@@ -73,9 +85,10 @@ void sub_00071060(void)
 {
     char name[6]; name_at(MEM32(g_esp + 8) + 0x10, name);
     if (name[0] != '9' && strcmp(name + 2, "_00")) {        /* not a loading screen or what an area's levels share */
-        look(0);
-        if (!strcmp(name, "44_01") && at_last_level()) tell("playground_done", s_loaded);
-        s_loaded = 0;
+        int other;
+        look(0); other = s_other; s_loaded = s_other = 0;
+        if (other) { rl_ach_save_loaded(); tell_areas(0, 1); }
+        if (!strcmp(name, "44_01") && at_last_level()) tell("playground_done", other);
     }
     sub_00071060_orig();
 }
