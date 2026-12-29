@@ -18,7 +18,6 @@ volatile LONG fg_ink_original, fg_rumble_off, fg_positions;     /* read by fg_ho
 static volatile LONG s_ready, s_open, s_wait;                   /* s_wait: shut, but a button is still down */
 extern void fg_pad_raw(XBOX_GAMEPAD *g);
 extern void fg_restart(void);
-extern volatile int mcpx_apu_center_music;                      /* xboxrecomp/src/apu/apu.h */
 extern int fg_restarted;
 
 int fg_menu_ready(void) { return s_ready; }
@@ -27,7 +26,7 @@ int fg_menu_blocks(void) { return s_open || s_wait; }
 
 typedef struct { const wchar_t *label; const char *val; } Opt;
 typedef struct { const wchar_t *name; const char *sec, *key; Opt o[9]; int n, cur; } Row;
-enum { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_MUSIC, R_SKIP, R_MOUSE, R_SPEED, R_UPDOWN, R_BTN, R_RUM, R_COUNT,        /* settings */
+enum { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_SKIP, R_MOUSE, R_SPEED, R_UPDOWN, R_BTN, R_RUM, R_COUNT,        /* settings */
        R_CONTROLS = R_COUNT, R_RESTART, R_CLOSE, R_KEYS, R_BACK, R_RESET, R_DONE, R_BIND };                             /* and R_BIND + a line of bind[] */
 static wchar_t s_auto[32], s_custom[R_COUNT][16]; static char s_customv[R_COUNT][16];
 static Row row[R_COUNT] = {
@@ -38,7 +37,6 @@ static Row row[R_COUNT] = {
     { L"Smooth edges", "video", "antialiasing", { { L"Off", "1" }, { L"2x", "2" }, { L"4x", "4" }, { L"8x", "8" } }, 4, 2 },
     { L"Texture detail", "video", "anisotropic", { { L"Original", "1" }, { L"2x", "2" }, { L"4x", "4" }, { L"8x", "8" }, { L"16x", "16" } }, 5, 4 },
     { L"Ink outlines", "video", "outlines", { { L"Clean", "clean" }, { L"Original", "original" } }, 2, 0 },
-    { L"Music", "game", "music", { { L"Stereo (original)", "stereo" }, { L"Balanced", "balanced" } }, 2, 0 },
     { L"Skip intro clips", "game", "skip_intro", { { L"Off", "off" }, { L"On", "on" } }, 2, 0 },
     { L"Mouse", "mouse", "camera", { { L"Off", "off" }, { L"On", "on" } }, 2, 1 },
     { L"Mouse speed", "mouse", "speed", { { L"1", "1" }, { L"2", "2" }, { L"3", "3" }, { L"4", "4" }, { L"5", "5" }, { L"6", "6" }, { L"7", "7" }, { L"8", "8" }, { L"9", "9" } }, 9, 4 },
@@ -62,7 +60,7 @@ static const struct { const wchar_t *name; int control; } bind[] = {
     { L"Left stick press", INPUT_LEFT_THUMB }, { L"Right stick press", INPUT_RIGHT_THUMB } };
 enum { BINDS = sizeof bind / sizeof *bind, LINES = 9, I_MAX = BINDS + 2 };
 enum { PAGE_MAIN, PAGE_CONTROLS, PAGE_KEYS };
-static const unsigned char page_main[] = { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_MUSIC, R_SKIP, R_CONTROLS, R_RESTART, R_CLOSE },
+static const unsigned char page_main[] = { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_SKIP, R_CONTROLS, R_RESTART, R_CLOSE },
     page_controls[] = { R_MOUSE, R_SPEED, R_UPDOWN, R_BTN, R_RUM, R_KEYS, R_BACK };
 static int s_page, s_top, s_col;        /* s_top: the first line of bind[] in sight; s_col: 0 and 1 keys, 2 the controller */
 static RECT s_hit[I_MAX];
@@ -105,7 +103,6 @@ void fg_menu_init(void)
     if ((e = getenv("RECOMP_GPU_MSAA"))) pick(R_AA, e);
     if ((e = getenv("RECOMP_GPU_ANISO"))) pick(R_ANISO, e);
     if ((e = getenv("FG_OUTLINES"))) pick(R_INK, e);
-    if ((e = getenv("FG_MUSIC"))) pick(R_MUSIC, e);
     if ((e = getenv("FG_BUTTONS"))) pick(R_BTN, e);
     pick(R_SKIP, on_env("FG_SKIP_INTRO", 0) ? "on" : "off");
     pick(R_RUM, on_env("FG_RUMBLE", 1) ? "on" : "off");
@@ -113,7 +110,7 @@ void fg_menu_init(void)
     if ((e = getenv("FG_MOUSE_SPEED"))) pick(R_SPEED, e);
     if ((e = getenv("FG_MOUSE_UPDOWN"))) pick(R_UPDOWN, e);
     fg_controls_init(s_ini); mouse_choice();
-    fg_ink_original = is(R_INK, "original"); fg_positions = is(R_BTN, "positions"); fg_rumble_off = is(R_RUM, "off"); mcpx_apu_center_music = is(R_MUSIC, "balanced");
+    fg_ink_original = is(R_INK, "original"); fg_positions = is(R_BTN, "positions"); fg_rumble_off = is(R_RUM, "off");
     { extern int (*nv2a_gpu_overlay)(int, int, nv2a_gpu_picture *); extern int tick(int, int, nv2a_gpu_picture *) __asm__("fg_menu_tick"); nv2a_gpu_overlay = tick; }
     { extern int (*xbox_FramebufferMessage)(void *, unsigned, uintptr_t, intptr_t, intptr_t *); extern int msg(void *, unsigned, uintptr_t, intptr_t, intptr_t *) __asm__("fg_menu_message"); xbox_FramebufferMessage = msg; }
 }
@@ -166,7 +163,6 @@ static void change(int by)
     case R_RES: case R_FPS: case R_AA: case R_ANISO: apply_gpu(); break;
     case R_FULL: xbox_FramebufferSetFullscreen(is(R_FULL, "on")); s_full = xbox_FramebufferIsFullscreen(); break;
     case R_INK: fg_ink_original = is(R_INK, "original"); break;
-    case R_MUSIC: mcpx_apu_center_music = is(R_MUSIC, "balanced"); break;
     case R_BTN: fg_positions = is(R_BTN, "positions"); break;
     case R_MOUSE: case R_SPEED: case R_UPDOWN: mouse_choice(); break;
     case R_RUM: fg_rumble_off = is(R_RUM, "off");
@@ -435,7 +431,6 @@ static const wchar_t *help(void)
     case R_AA: return L"Smooths jagged edges. Higher needs a faster graphics card.";
     case R_ANISO: return L"Keeps floors and walls sharp when seen at an angle.";
     case R_INK: return L"Clean: solid lines, thinner far away. Original: as on the Xbox, faded and wide.";
-    case R_MUSIC: return is(R_MUSIC, "balanced") ? L"Music and background sounds play the same on both sides." : L"As on the disc, where parts of the music are louder on one side.";
     case R_SKIP: return is(R_SKIP, "on") ? L"The next start goes past the legal notice and logos, to the title." : L"The legal notice and logos play each time the game starts.";
     case R_BTN: return L"Switch controllers: by the letter on a button, or as on an Xbox pad.";
     case R_RUM: return L"Controller vibration.";
@@ -452,7 +447,7 @@ static const wchar_t *help(void)
 
 static void paint(int menu)
 {
-    float u = s_u, y = s_page == PAGE_MAIN ? 55 : 58, step = s_page == PAGE_MAIN ? 26 : 27; int i; size_t n = (size_t)cv.w * cv.h, k;
+    float u = s_u, y = 58; int i; size_t n = (size_t)cv.w * cv.h, k;
     GdiFlush(); memcpy(cv.px, cv.base, n * 4);
     if (!menu) text(f_row, L"Settings: F1, or Back ( \x2212 ) on a controller", 0, 0, cv.w / u, cv.h / u - 1, DT_CENTER | DT_VCENTER | DT_SINGLELINE, RGB(255, 255, 255));
     else {
@@ -470,7 +465,7 @@ static void paint(int menu)
             int it = item(i), sl = i == s_sel, c; COLORREF col = sl ? RGB(255, 255, 255) : RGB(236, 214, 190); const wchar_t *v = L"";
             if (!shown(it) || (it >= R_BIND && (i < s_top || i >= s_top + LINES))) continue;
             if (it == R_CONTROLS || it == R_KEYS || it == R_RESET) y += 5;
-            s_hit[i].left = (LONG)(24 * u); s_hit[i].right = (LONG)(536 * u); s_hit[i].top = (LONG)(y * u); s_hit[i].bottom = (LONG)((y + step) * u);
+            s_hit[i].left = (LONG)(24 * u); s_hit[i].right = (LONG)(536 * u); s_hit[i].top = (LONG)(y * u); s_hit[i].bottom = (LONG)((y + 27) * u);
             if (it >= R_BIND) s_hit[i].right = (LONG)(524 * u);
             if (sl) { HBRUSH b = CreateSolidBrush(RGB(84, 42, 14)); FillRect(cv.dc, &s_hit[i], b); DeleteObject(b); }
             if (it >= R_BIND) {
@@ -498,7 +493,7 @@ static void paint(int menu)
                 }
                 text(f_row, v, 24, y, 536, y + 26, DT_CENTER | DT_VCENTER | DT_SINGLELINE, it == R_RESTART ? RGB(255, 222, 90) : col);
             }
-            y += step;
+            y += 27;
         }
         text(f_small, help(), 40, 378, 520, 412, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, RGB(255, 255, 255));
         text(f_small, s_page != PAGE_KEYS ? L"Arrows or stick: choose and change     A / Enter: next     B / Esc: back" : s_cap ? L"Esc or Back on a controller: leave it as it is" : L"A / Enter: change     Delete: none     B / Esc: back",
