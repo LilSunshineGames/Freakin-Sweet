@@ -310,11 +310,13 @@ void sub_0005ECB0(void)
 }
 
 /* An enemy's entrance: a move is played, such as a roll out of a window, and then the fight starts. The move itself
- * carries them, and in each step whatever they touch pushes them back. With steps half as long the fishermen at the
- * docks never got over the window sill: each was pushed back into the room. So for just that move the push counts in
- * every other step only, as often as in the original. They still move in every step. (Getting up is written the same.) */
-static struct { uint32_t who, code, loop, end, start, seen; } s_enter[32];
-static uint32_t s_now;
+ * carries them, and in each step they are pushed out of whatever they touch, a wall being looked for all the way from
+ * where the step began. With steps half as long the fishermen at the docks never got over the window sill: each was
+ * pushed back into the room. So for just that move the pushes come in every other step only, as often as in the
+ * original, and the look for a wall then goes back over both steps. They still move in every step.
+ * (Getting up after a knockdown is written the same way in the scripts.) */
+static struct { uint32_t who, code, loop, end, start, seen, held; uint8_t from[0x30]; } s_enter[32];
+static uint32_t s_now; static int s_at = -1;        /* the character whose step it is, and its place in the list */
 static int entrance_at(uint32_t pc)
 {
     uint32_t w = MEM32(pc), r = w >> 8 & 0xFF00u, end = pc + 4 + (w & 0xFFFFu) * 4, i;
@@ -329,28 +331,48 @@ static int entrance_at(uint32_t pc)
 void sub_000410B0_orig(void);
 void sub_000410B0(void)       /* one character's step (ecx): its script, its movement, and what pushes it */
 {
-    uint32_t was = s_now, step = MEM32(0x137420); int i;
-    s_now = g_ecx;
-    if (fg_true60()) for (i = 0; i < 32; i++) if (s_enter[i].who == s_now) {
-        if (s_enter[i].code != MEM32(s_now + 0x1B8) || step - s_enter[i].seen > 2) s_enter[i].who = 0;
-        else if (step != s_enter[i].start && !((step - s_enter[i].start) & 1)) MEM32(s_now + 0x2CC) = 0;   /* how many pushes */
+    uint32_t was = s_now, step = MEM32(0x137420), who = g_ecx; int i, was_at = s_at;
+    s_now = who; s_at = -1;
+    if (fg_true60()) for (i = 0; i < 32; i++) if (s_enter[i].who == who) {
+        if (s_enter[i].code != MEM32(who + 0x1B8) || step - s_enter[i].seen > (s_enter[i].loop ? 2u : 1u)) { s_enter[i].who = 0; break; }
+        s_at = i;
+        if (step != s_enter[i].start && !((step - s_enter[i].start) & 1)) MEM32(who + 0x2CC) = 0;   /* how many pushes */
         break;
     }
     sub_000410B0_orig();
-    s_now = was;
+    s_now = was; s_at = was_at;
+}
+void sub_00040020_orig(void);
+void sub_00040020(void)       /* look for walls from where the step began (+0x210) to here (+0x170), and push out */
+{
+    uint32_t who = g_ecx, step = MEM32(0x137420); uint8_t was[0x30]; int i = s_at;
+    if (i < 0 || who != s_now || s_enter[i].who != who || !memcmp(XBOX_PTR(who + 0x210), XBOX_PTR(who + 0x170), 12)) { sub_00040020_orig(); return; }
+    if (s_enter[i].loop && ((step - s_enter[i].start) & 1)) {        /* the first of the two: leave it to the next */
+        if (s_enter[i].held != step) { memcpy(s_enter[i].from, XBOX_PTR(who + 0x210), 0x30); s_enter[i].held = step; }
+        MEM32(who + 0x2F0) = MEM32(who + 0x2F4) = 0; MEM8(who + 0x2F8) = 0; MEM32(who + 0x2FC) = 0xBF800000u; MEM16(who + 0x2D6) = 0;   /* none hit */
+        g_esp += 8; return;
+    }
+    if (s_enter[i].held + 1 != step) { sub_00040020_orig(); return; }
+    memcpy(was, XBOX_PTR(who + 0x210), 0x30); memcpy(XBOX_PTR(who + 0x210), s_enter[i].from, 0x30);
+    sub_00040020_orig();
+    memcpy(XBOX_PTR(who + 0x210), was, 0x30);
 }
 static void entrance(uint32_t pc)       /* a line of the script: does one start, go on or end here? */
 {
     uint32_t step = MEM32(0x137420); int i, at = -1;
-    for (i = 0; i < 32; i++) if (s_enter[i].who == s_now) {
-        if (pc == s_enter[i].loop) s_enter[i].seen = step; else if (pc == s_enter[i].end) s_enter[i].who = 0;
+    for (i = 0; i < 32; i++) if (s_enter[i].who == s_now && s_enter[i].loop) {
+        if (pc == s_enter[i].loop) s_enter[i].seen = step;
+        else if (pc == s_enter[i].end) { s_enter[i].loop = 0; s_enter[i].seen = step; }     /* one more step, for the wall */
         return;
     }
     if (MEM32(pc) >> 24 != 0x7A || MEM32(pc + 8) != 0x4A810u || !entrance_at(pc)) return;
-    for (i = 0; i < 32; i++) if (!s_enter[i].who || step - s_enter[i].seen > 2) at = i;
+    for (i = 0; i < 32; i++) {
+        if (s_enter[i].who == s_now) { at = i; break; }
+        if (!s_enter[i].who || step - s_enter[i].seen > 2) at = i;
+    }
     if (at < 0) return;
     s_enter[at].who = s_now; s_enter[at].code = MEM32(s_now + 0x1B8); s_enter[at].loop = pc + 12;
-    s_enter[at].end = pc + 4 + (MEM32(pc) & 0xFFFFu) * 4; s_enter[at].start = s_enter[at].seen = step;
+    s_enter[at].end = pc + 4 + (MEM32(pc) & 0xFFFFu) * 4; s_enter[at].start = s_enter[at].seen = step; s_enter[at].held = step - 2;
 }
 
 /* The level scripts count some short waits in steps. The same few lines are copied into every level, so they are
