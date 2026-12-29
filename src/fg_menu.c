@@ -423,7 +423,7 @@ static const wchar_t *help(void)
     switch (sel()) {
     case R_RES: return L"How sharp the picture is. Higher needs a faster graphics card.";
     case R_FPS:
-        if (is(R_FPS, "real")) return s_real ? L"Experimental: the game itself runs at 60, so some things may act up." : L"Experimental: the game itself runs at 60, so some things may act up. Needs a restart.";
+        if (is(R_FPS, "real")) return L"Experimental: the game itself runs at 60. Some things may act up.";
         if (is(R_FPS, "30")) return L"As on the Xbox, and the safest choice.";
         return L"Adds input lag: buttons react a little later. Extra pictures are drawn in between.";
     case R_FULL: return L"Alt+Enter and F11 do this too.";
