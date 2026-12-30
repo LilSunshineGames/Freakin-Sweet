@@ -356,6 +356,47 @@
       }
     },
     {
+      "id": "pictures",
+      "label": "Button Pictures",
+      "help": "The buttons shown in the game. Automatic shows those of whatever you used last.",
+      "group": "Controller",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "controller/pictures": "auto"
+          }
+        },
+        {
+          "label": "Xbox",
+          "set": {
+            "controller/pictures": "xbox"
+          }
+        },
+        {
+          "label": "Nintendo",
+          "set": {
+            "controller/pictures": "nintendo"
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "controller/pictures": "playstation"
+          }
+        },
+        {
+          "label": "Keys and mouse",
+          "set": {
+            "controller/pictures": "keys"
+          }
+        }
+      ],
+      "defaults": {
+        "controller/pictures": "auto"
+      }
+    },
+    {
       "id": "buttons",
       "label": "Nintendo Buttons",
       "help": "On a Nintendo controller, A is the button marked A, or the bottom button as on an Xbox controller.",
