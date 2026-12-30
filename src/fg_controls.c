@@ -151,12 +151,15 @@ int fg_controls_set_pad(int c, int src)
 
 void fg_controls_from_keys(XBOX_GAMEPAD *g)
 {
-    InputBindings b; uint8_t down[INPUT_KEY_COUNT]; int c, i;
+    InputBindings b; uint8_t down[INPUT_KEY_COUNT]; static uint8_t was[INPUT_KEY_COUNT]; int c, i, hit = 0;
     memset(&b, 0, sizeof b); b.diagonal = INPUT_DIAGONAL_FULL;
     AcquireSRWLockShared(&lock);
     for (c = 0; c < INPUT_CONTROL_COUNT; c++) for (i = 0; i < FG_KEYS; i++) if (now.key[c][i]) b.key[c][b.count[c]++] = now.key[c][i];
     ReleaseSRWLockShared(&lock);
     for (i = 0; i < INPUT_KEY_COUNT; i++) down[i] = xbox_FramebufferKeyDown(i) != 0;
+    for (c = 0; c < INPUT_CONTROL_COUNT; c++) for (i = 0; i < b.count[c]; i++) if (down[b.key[c][i]] && !was[b.key[c][i]]) hit = 1;
+    memcpy(was, down, sizeof was);
+    if (hit) fg_prompts_used(PAD_KEYS);
     xbox_InputMap_KeysResolve(&b, down, g);
 }
 

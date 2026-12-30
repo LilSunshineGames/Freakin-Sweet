@@ -6,7 +6,7 @@
 /* A pad's own buttons. Back is the menu's and the sticks stay sticks, so neither is here. */
 enum { P_NONE, P_A, P_B, P_X, P_Y, P_LB, P_RB, P_LT, P_RT, P_UP, P_DOWN, P_LEFT, P_RIGHT, P_START, P_LS, P_RS,
        P_MISC, P_PAD1, P_PAD2, P_PAD3, P_PAD4, P_TOUCH, P_COUNT };
-enum { PAD_XBOX, PAD_NINTENDO, PAD_PLAYSTATION };
+enum { PAD_XBOX, PAD_NINTENDO, PAD_PLAYSTATION, PAD_KEYS /* only for fg_prompts.c */ };
 #define FG_KEYS 2       /* keys or mouse buttons for one control */
 
 void fg_controls_init(const char *ini);
@@ -26,6 +26,12 @@ void fg_controls_from_pad(const unsigned char src[P_COUNT], XBOX_GAMEPAD *g);
 /* fg_pad.c */
 extern volatile LONG fg_pad_kind;
 int fg_pad_pressed(void);       /* the button held on any pad, or P_NONE */
+
+/* fg_prompts.c: the button pictures in the game */
+extern volatile LONG fg_prompts_choice;         /* PAD_*, or -1: like what was used last */
+void fg_prompts_used(int kind);                 /* PAD_*: something on it was just pressed */
+void fg_prompts_init(void);
+void fg_prompts_tick(void);
 
 /* The mouse. The window's thread calls all but the last. */
 extern volatile LONG fg_mouse_on, fg_mouse_speed, fg_mouse_updown;      /* updown: 0 normal, 1 reversed, 2 off */

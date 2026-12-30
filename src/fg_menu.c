@@ -26,7 +26,7 @@ int fg_menu_blocks(void) { return s_open || s_wait; }
 
 typedef struct { const wchar_t *label; const char *val; } Opt;
 typedef struct { const wchar_t *name; const char *sec, *key; Opt o[9]; int n, cur; } Row;
-enum { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_SKIP, R_MOUSE, R_SPEED, R_UPDOWN, R_BTN, R_RUM, R_COUNT,        /* settings */
+enum { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_SKIP, R_MOUSE, R_SPEED, R_UPDOWN, R_BTN, R_PICS, R_RUM, R_COUNT,        /* settings */
        R_CONTROLS = R_COUNT, R_RESTART, R_CLOSE, R_KEYS, R_BACK, R_RESET, R_DONE, R_BIND };                             /* and R_BIND + a line of bind[] */
 static wchar_t s_auto[32], s_custom[R_COUNT][16]; static char s_customv[R_COUNT][16];
 static Row row[R_COUNT] = {
@@ -42,6 +42,7 @@ static Row row[R_COUNT] = {
     { L"Mouse speed", "mouse", "speed", { { L"1", "1" }, { L"2", "2" }, { L"3", "3" }, { L"4", "4" }, { L"5", "5" }, { L"6", "6" }, { L"7", "7" }, { L"8", "8" }, { L"9", "9" } }, 9, 4 },
     { L"Mouse up and down", "mouse", "up_down", { { L"Normal", "normal" }, { L"Reversed", "reversed" }, { L"Off", "off" } }, 3, 0 },
     { L"Nintendo buttons", "controller", "buttons", { { L"By their letters", "labels" }, { L"Like an Xbox pad", "positions" } }, 2, 0 },
+    { L"Button pictures", "controller", "pictures", { { L"Automatic", "auto" }, { L"Xbox", "xbox" }, { L"Nintendo", "nintendo" }, { L"PlayStation", "playstation" }, { L"Keys and mouse", "keys" } }, 5, 0 },
     { L"Rumble", "controller", "rumble", { { L"Off", "off" }, { L"On", "on" } }, 2, 1 } };
 static int s_real, s_wide;              /* what this run started with */
 static int s_sel, s_sure, s_dirty = 1, s_full, s_refused; static char s_ini[MAX_PATH + 16];
@@ -61,7 +62,7 @@ static const struct { const wchar_t *name; int control; } bind[] = {
 enum { BINDS = sizeof bind / sizeof *bind, LINES = 9, I_MAX = BINDS + 2 };
 enum { PAGE_MAIN, PAGE_CONTROLS, PAGE_KEYS };
 static const unsigned char page_main[] = { R_RES, R_FPS, R_FULL, R_WIDE, R_AA, R_ANISO, R_INK, R_SKIP, R_CONTROLS, R_RESTART, R_CLOSE },
-    page_controls[] = { R_MOUSE, R_SPEED, R_UPDOWN, R_BTN, R_RUM, R_KEYS, R_BACK };
+    page_controls[] = { R_MOUSE, R_SPEED, R_UPDOWN, R_PICS, R_BTN, R_RUM, R_KEYS, R_BACK };
 static int s_page, s_top, s_col;        /* s_top: the first line of bind[] in sight; s_col: 0 and 1 keys, 2 the controller */
 static RECT s_hit[I_MAX];
 static enum { C_NO, C_LETGO, C_LISTEN } s_cap; static DWORD s_cap_end; static int s_cap_sec;       /* waiting for a key or a button */
@@ -104,6 +105,7 @@ void fg_menu_init(void)
     if ((e = getenv("RECOMP_GPU_ANISO"))) pick(R_ANISO, e);
     if ((e = getenv("FG_OUTLINES"))) pick(R_INK, e);
     if ((e = getenv("FG_BUTTONS"))) pick(R_BTN, e);
+    if ((e = getenv("FG_PICTURES"))) pick(R_PICS, e);
     pick(R_SKIP, on_env("FG_SKIP_INTRO", 0) ? "on" : "off");
     pick(R_RUM, on_env("FG_RUMBLE", 1) ? "on" : "off");
     pick(R_MOUSE, on_env("FG_MOUSE", 1) ? "on" : "off");
@@ -111,6 +113,7 @@ void fg_menu_init(void)
     if ((e = getenv("FG_MOUSE_UPDOWN"))) pick(R_UPDOWN, e);
     fg_controls_init(s_ini); mouse_choice();
     fg_ink_original = is(R_INK, "original"); fg_positions = is(R_BTN, "positions"); fg_rumble_off = is(R_RUM, "off");
+    fg_prompts_choice = row[R_PICS].cur - 1; fg_prompts_init();
     { extern int (*nv2a_gpu_overlay)(int, int, nv2a_gpu_picture *); extern int tick(int, int, nv2a_gpu_picture *) __asm__("fg_menu_tick"); nv2a_gpu_overlay = tick; }
     { extern int (*xbox_FramebufferMessage)(void *, unsigned, uintptr_t, intptr_t, intptr_t *); extern int msg(void *, unsigned, uintptr_t, intptr_t, intptr_t *) __asm__("fg_menu_message"); xbox_FramebufferMessage = msg; }
 }
@@ -164,6 +167,7 @@ static void change(int by)
     case R_FULL: xbox_FramebufferSetFullscreen(is(R_FULL, "on")); s_full = xbox_FramebufferIsFullscreen(); break;
     case R_INK: fg_ink_original = is(R_INK, "original"); break;
     case R_BTN: fg_positions = is(R_BTN, "positions"); break;
+    case R_PICS: fg_prompts_choice = row[R_PICS].cur - 1; break;           /* in the order of PAD_* */
     case R_MOUSE: case R_SPEED: case R_UPDOWN: mouse_choice(); break;
     case R_RUM: fg_rumble_off = is(R_RUM, "off");
         if (!fg_rumble_off) { XBOX_VIBRATION v = { 30000, 30000 }; extern void fg_pad_buzz(const XBOX_VIBRATION *); fg_pad_buzz(&v); }
@@ -433,6 +437,7 @@ static const wchar_t *help(void)
     case R_INK: return L"Clean: solid lines, thinner far away. Original: as on the Xbox, faded and wide.";
     case R_SKIP: return is(R_SKIP, "on") ? L"The next start goes past the legal notice and logos, to the title." : L"The legal notice and logos play each time the game starts.";
     case R_BTN: return L"Switch controllers: by the letter on a button, or as on an Xbox pad.";
+    case R_PICS: return is(R_PICS, "auto") ? L"The game shows the buttons of whatever you used last." : L"The game always shows these, whatever you play with.";
     case R_RUM: return L"Controller vibration.";
     case R_MOUSE: return is(R_MOUSE, "on") ? L"Click the game to use the mouse in it. F1 or Alt+Tab lets it go." : L"Moves the camera, as far as the right stick does, and its buttons work.";
     case R_SPEED: return L"How far the camera goes when the mouse moves.";
@@ -515,7 +520,7 @@ int fg_menu_tick(int w, int h, nv2a_gpu_picture *p)
         if (own) SetForegroundWindow(own);
     }
     if (!s_ready) { born = GetTickCount(); s_full = xbox_FramebufferIsFullscreen(); pick(R_FULL, s_full ? "on" : "off"); s_ready = 1; }
-    pads();
+    pads(); fg_prompts_tick();
     if (s_window) fg_mouse_tick(s_window, s_open, xbox_FramebufferIsFullscreen());
     if (xbox_FramebufferIsFullscreen() != s_full) { s_full = !s_full; pick(R_FULL, s_full ? "on" : "off"); save(R_FULL); s_dirty = 1; }  /* Alt+Enter */
     if (nv2a_gpu_refused(&c)) {

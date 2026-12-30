@@ -143,6 +143,8 @@ static const char ini_text[] =
 "; For Nintendo pads. labels: the button marked A is A. positions: the bottom button is A, as on an Xbox pad.\r\n"
 "buttons=labels\r\n"
 "rumble=on\r\n"
+"; Buttons shown in the game: auto (like what you used last), xbox, nintendo, playstation or keys\r\n"
+"pictures=auto\r\n"
 "\r\n[mouse]\r\n"
 "; on: click the game to use the mouse in it. F1 or Alt+Tab lets it go.\r\n"
 "camera=on\r\n"
@@ -180,7 +182,7 @@ static void fg_ini(const char *dir)
         { "video", "outlines", "FG_OUTLINES", "clean", 0 },
         { "video", "anisotropic", "RECOMP_GPU_ANISO", "16", 0 }, { "video", "fullscreen", "RECOMP_FULLSCREEN", "off", 1 },
         { "video", "renderer", "RECOMP_GPU", "gpu", 2 },
-        { "controller", "buttons", "FG_BUTTONS", "labels", 0 }, { "controller", "rumble", "FG_RUMBLE", "on", 1 },
+        { "controller", "buttons", "FG_BUTTONS", "labels", 0 }, { "controller", "rumble", "FG_RUMBLE", "on", 1 }, { "controller", "pictures", "FG_PICTURES", "auto", 0 },
         { "video", "real_60", "FG_TRUE60", "off", 1 },
         { "mouse", "camera", "FG_MOUSE", "on", 1 }, { "mouse", "speed", "FG_MOUSE_SPEED", "5", 0 }, { "mouse", "up_down", "FG_MOUSE_UPDOWN", "normal", 0 },
         { "game", "skip_intro", "FG_SKIP_INTRO", "off", 1 } };

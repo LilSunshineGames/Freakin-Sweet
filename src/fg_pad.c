@@ -90,9 +90,19 @@ static int kind_of(SDL_GameController *c)
     }
 }
 
+/* What is held or pushed, a bit each. Only a new one says that a pad is in use: triggers and sticks are never quite still. */
+static unsigned held(const BYTE raw[P_COUNT], const XBOX_GAMEPAD *g)
+{
+    unsigned m = 0; int i;
+    for (i = 1; i < P_COUNT; i++) if (raw[i] >= 128) m |= 1u << i;
+    if (abs(g->sThumbLX) > 16000 || abs(g->sThumbLY) > 16000) m |= 1u << 30;
+    if (abs(g->sThumbRX) > 16000 || abs(g->sThumbRY) > 16000) m |= 1u << 31;
+    return m;
+}
+
 static DWORD WINAPI pad_thread(LPVOID unused)
 {
-    DWORD scanned = 0;
+    DWORD scanned = 0; unsigned was[XBOX_MAX_CONTROLLERS] = { 0 }, m;
     int p, tp = 0, test = -1; LONG placed = fg_positions;
     const char *script = getenv("FG_TEST_PAD");
     (void)unused;
@@ -130,7 +140,13 @@ static DWORD WINAPI pad_thread(LPVOID unused)
             memset(&g, 0, sizeof g);
             if (pad[p]) {
                 read_pad(pad[p], &g); read_raw(pad[p], &g, raw);
-                if (!port[p].on || memcmp(raw, port[p].raw, sizeof raw)) fg_pad_kind = kind_of(pad[p]);     /* new, or just used */
+                m = held(raw, &g);
+                if (!port[p].on || (m & ~was[p])) { fg_pad_kind = kind_of(pad[p]); fg_prompts_used(fg_pad_kind); }      /* new, or just used */
+                was[p] = m;
+            } else if (port[p].on) {            /* unplugged */
+                int q, left = 0;
+                for (q = 0; q < XBOX_MAX_CONTROLLERS; q++) left |= pad[q] != NULL;
+                was[p] = 0; if (!left) fg_prompts_used(PAD_KEYS);
             }
             AcquireSRWLockExclusive(&lock);
             port[p].on = pad[p] != NULL;
