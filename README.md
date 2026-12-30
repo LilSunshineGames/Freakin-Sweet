@@ -27,6 +27,8 @@ In [RecompLauncher](https://recomplauncher.com) the same steps are done for you.
 - If you choose it: 60 pictures a second, up to 180, or the game itself at 60 (experimental)
 - Things no longer vanish at the edges of the screen, and ink outlines stay thin and solid far away
 - Xbox, PlayStation and Switch controllers, by USB or Bluetooth, with rumble
+- The buttons shown in the game are those of what you play with: Xbox, PlayStation or Switch buttons, or keys and the
+  mouse. They follow your own choices of buttons, and *Controls*, *Button pictures* can keep to one kind
 - Choose what every button and key does, and use the mouse
 - Skip the logos at the start, if you like (off until you choose it)
 
