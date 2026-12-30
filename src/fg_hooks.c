@@ -52,6 +52,23 @@ void sub_00085A30(void)
     if (shape == 2) MEM32(o) = 2;
 }
 
+/* Puts a line of text (address, length, and eight more) on the list of those to be drawn, which has its own copy of it.
+ * Where it names a button in letters it may have to be another one: said in its place, then put back. */
+extern void sub_000368A0_orig(void);
+void sub_000368A0(void)
+{
+    extern int fg_prompts_line(const char *, int, char *, int);
+    uint32_t a = MEM32(g_esp + 4), n = MEM32(g_esp + 8), i; char was[96], now[96]; int m;
+    if (a < 0x10000 || a > 0x3FFFF00 || n >= sizeof was - 24) { sub_000368A0_orig(); return; }
+    for (i = 0; i < sizeof was; i++) was[i] = (char)MEM8(a + i);
+    i = (uint8_t)was[n]; was[n] = 0; m = fg_prompts_line(was, (int)n, now, sizeof now); was[n] = (char)i;
+    if (!m) { sub_000368A0_orig(); return; }
+    for (i = 0; i <= (uint32_t)m; i++) MEM8(a + i) = (uint8_t)now[i];
+    MEM32(g_esp + 8) = (uint32_t)m;
+    sub_000368A0_orig();
+    for (i = 0; i <= (uint32_t)m; i++) MEM8(a + i) = (uint8_t)was[i];
+}
+
 /* Is a ball (centre, radius) in view? Every object and piece of scenery is drawn only if this says so.
  *
  * The game tests the width as 4/3 of the height even in its own 16:9 mode, whose picture is wider than

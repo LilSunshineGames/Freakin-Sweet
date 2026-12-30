@@ -381,6 +381,42 @@ static void draw(int number, uint32_t *px, uint32_t w, uint32_t h)
     put(px, w, 0, 0, 1, 0);
 }
 
+/* ---- what the game says in words ------------------------------------------ */
+
+static int spelled(int control, char *out, int most)
+{
+    static const char *const ps[5] = { "", "CROSS", "CIRCLE", "SQUARE", "TRIANGLE" }, *const way[4] = { "UP", "DOWN", "LEFT", "RIGHT" };
+    Src s = source(control); wchar_t t[24]; const wchar_t *w = NULL; const char *a = NULL; int i;
+    if (s.style == PAD_KEYS) { if (s.vk) w = is_mouse(s.vk) ? fg_key_name(s.vk, t) : key_word(s.vk, t); }
+    else if (s.style == PAD_PLAYSTATION && s.pad >= P_A && s.pad <= P_Y) a = ps[s.pad];
+    else if (s.pad >= P_UP && s.pad <= P_RIGHT) a = way[s.pad - P_UP];
+    else if (s.pad == P_START && s.style != PAD_NINTENDO) a = s.style == PAD_PLAYSTATION ? "OPTIONS" : "START";
+    else if (s.pad) w = pad_word(s.style, s.pad);
+    if (!a && !w) return 0;
+    for (i = 0; a ? a[i] : w[i]; i++) {
+        int c = a ? a[i] : w[i];
+        if (c <= 32 ? c != 32 : c > 126) return 0;          /* the game's font has no such letter */
+        if (i + 1 >= most) return 0;
+        out[i] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c);
+    }
+    out[i] = 0;
+    return i;
+}
+
+/* A line about to be shown: other words for it, or 0. Two of the game's name a control in letters. */
+int fg_prompts_line(const char *line, int n, char *out, int most)
+{
+    static const char start[] = "START", stick[] = "right thumbstick"; char with[24]; const char *old, *p; int k, l, m;
+    if (n < 5 || n >= most) return 0;
+    if ((p = strstr(line, start)) && strstr(line, "Press ")) { old = start; if (!spelled(INPUT_START, with, sizeof with)) return 0; }
+    else if ((p = strstr(line, stick)) && style() == PAD_KEYS && fg_mouse_on) { old = stick; strcpy(with, "mouse"); }
+    else return 0;
+    k = (int)(p - line); l = (int)strlen(old); m = (int)strlen(with);
+    if (!strcmp(old, with) || n - l + m >= most) return 0;
+    memcpy(out, line, k); memcpy(out + k, with, m); memcpy(out + k + m, p + l, n - k - l); out[n - l + m] = 0;
+    return n - l + m;
+}
+
 /* Once a refresh, from the window's thread: has anything the pictures show changed? */
 void fg_prompts_tick(void)
 {
