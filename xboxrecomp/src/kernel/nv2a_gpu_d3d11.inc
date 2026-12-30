@@ -40,7 +40,7 @@ typedef struct { ID3D11Texture2D *tex, *copy; ID3D11RenderTargetView *rtv; ID3D1
 /* `mid` is the same surface for the in-between frames, made on first use. */
 typedef struct { uint32_t base, w, h, pw, ph; G11Surf s, mid; int dirty, copy_stale; } G11Rt;
 typedef struct { uint32_t off, w, h, pw, ph; ID3D11Texture2D *tex, *mtex; ID3D11DepthStencilView *dsv, *mdsv; } G11Ds;
-typedef struct { uint32_t off, color, w, h, pitch, levels, pal; uint64_t hash; uint32_t checked, used;
+typedef struct { uint32_t off, color, w, h, pitch, levels, pal; uint64_t hash; uint32_t checked, used; int number; long turn;   /* number: nv2a_texture_known's */
                  ID3D11Texture2D *tex; ID3D11ShaderResourceView *srv; int next; } G11Tex;
 typedef struct { uint64_t key; ID3D11VertexShader *vs; ID3DBlob *code; uint8_t uses[NV2A_VSH_CONSTANTS + 1]; /* and, last, where indexed reads start */ } G11Vs;
 typedef struct { uint64_t key; ID3D11InputLayout *il; } G11Il;
@@ -431,11 +431,32 @@ static uint32_t g11_tex_bytes(const Texture *t, uint32_t levels)
     return n;
 }
 
+int (*nv2a_texture_known)(uint64_t hash, uint32_t w, uint32_t h);
+void (*nv2a_texture_draw)(int number, uint32_t *px, uint32_t w, uint32_t h);
+volatile long nv2a_texture_turn;
+
+/* Half the size, by the average of each four; a texel that can't be seen lends no colour. */
+static void g11_halve(const uint32_t *a, uint32_t w, uint32_t h, uint32_t *o, uint32_t ow, uint32_t oh)
+{
+    uint32_t x, y, c;
+    for (y = 0; y < oh; y++) for (x = 0; x < ow; x++) {
+        uint32_t x0 = x * w / ow, y0 = y * h / oh, x1 = x0 + 1 < w ? x0 + 1 : x0, y1 = y0 + 1 < h ? y0 + 1 : y0, v, n;
+        uint32_t p[4] = { a[y0 * w + x0], a[y0 * w + x1], a[y1 * w + x0], a[y1 * w + x1] };
+        uint32_t s = (p[0] >> 24) + (p[1] >> 24) + (p[2] >> 24) + (p[3] >> 24);
+        v = (s + 2) / 4 << 24;
+        for (c = 0; c < 24; c += 8) {
+            for (n = 0, x1 = 0; n < 4; n++) x1 += (p[n] >> c & 255) * (s ? p[n] >> 24 : 1);
+            v |= x1 / (s ? s : 4) << c;
+        }
+        o[y * ow + x] = v;
+    }
+}
+
 static int g11_upload(G11Tex *e, const Texture *t)
 {
     const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset() + t->offset;
     uint32_t bb = d3d8_format_dxt_block_bytes(t->color), l, at = 0, lv = e->levels;
-    int native = bb && !(t->width & 3) && !(t->height & 3);
+    int native = bb && !(t->width & 3) && !(t->height & 3) && !e->number;
     DXGI_FORMAT f = !native ? DXGI_FORMAT_B8G8R8A8_UNORM : t->color == 0x0C ? DXGI_FORMAT_BC1_UNORM
                   : t->color == 0x0E ? DXGI_FORMAT_BC2_UNORM : DXGI_FORMAT_BC3_UNORM;
     D3D11_SUBRESOURCE_DATA sd[16];
@@ -452,6 +473,10 @@ static int g11_upload(G11Tex *e, const Texture *t)
         }
         if (!(px[l] = (uint32_t *)malloc((size_t)w * h * 4))) { ok = 0; break; }
         sd[l].pSysMem = px[l]; sd[l].SysMemPitch = w * 4;
+        if (e->number && l) {
+            g11_halve(px[l - 1], t->width >> (l - 1) ? t->width >> (l - 1) : 1, t->height >> (l - 1) ? t->height >> (l - 1) : 1, px[l], w, h);
+            continue;
+        }
         if (t->color == 0x12) {
             for (y = 0; y < h; y++) memcpy(px[l] + (size_t)y * w, mem + (size_t)y * t->pitch, (size_t)w * 4);
         } else {
@@ -461,6 +486,7 @@ static int g11_upload(G11Tex *e, const Texture *t)
                 for (x = 0; x < w; x++)
                     if (!sample_tex(&s, 0, x, y, &px[l][(size_t)y * w + x])) { ok = 0; break; }
         }
+        if (ok && e->number && nv2a_texture_draw) nv2a_texture_draw(e->number, px[0], w, h);
         at += bb ? ((w + 3) / 4) * ((h + 3) / 4) * bb : w * h * tex_texel_bytes(t->color);
     }
     if (!ok)
@@ -537,7 +563,14 @@ static ID3D11ShaderResourceView *g11_texture(const Texture *t)
         e->hash = ~h;
     }
     e = &g11.tex[i];
-    if (e->hash != h) { g11_upload(e, t); e->hash = h; }
+    if (e->hash != h) {
+        int number = nv2a_texture_known ? nv2a_texture_known(h, t->width, t->height) : 0;
+        if (e->tex && !number != !e->number) {          /* one of the two is not kept as the console had it */
+            g11.list[g11.cur].bad = 1; REL(e->srv); REL(e->tex);
+        }
+        e->number = number; e->turn = nv2a_texture_turn;
+        g11_upload(e, t); e->hash = h;
+    } else if (e->number && e->turn != nv2a_texture_turn) { e->turn = nv2a_texture_turn; g11_upload(e, t); }
     e->checked = g11.flips + 1;
     return e->srv ? e->srv : g11.white;
 }

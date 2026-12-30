@@ -8,6 +8,13 @@ typedef struct { const uint32_t *px; int x, y, w, h; uint32_t serial; } nv2a_gpu
 /* Called once a refresh by the window's thread with the window's size; nonzero: draw it. */
 extern int (*nv2a_gpu_overlay)(int w, int h, nv2a_gpu_picture *p);
 
+/* Textures a title wants to change on their way to the graphics card. `known` gets each new texture's hash (over its bytes
+ * in the console's memory, every mip level) and answers its number, or 0. `draw` then gets the biggest level, one
+ * 0xAARRGGBB a texel, to draw over; it is asked again whenever nv2a_texture_turn has moved. Both on the game's thread. */
+extern int (*nv2a_texture_known)(uint64_t hash, uint32_t w, uint32_t h);
+extern void (*nv2a_texture_draw)(int number, uint32_t *px, uint32_t w, uint32_t h);
+extern volatile long nv2a_texture_turn;
+
 /* New settings, taken up after the frame being drawn. lines 0: the monitor's; fps 0: leave it. */
 typedef struct { int lines, samples, aniso, fps; } nv2a_gpu_choice;
 void nv2a_gpu_choose(const nv2a_gpu_choice *c);
